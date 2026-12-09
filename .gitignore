@@ -43,3 +43,16 @@ public/xr8/
 
 # Raw 3D exports (Meshy) + standee print files — processed copies live in public/ar-assets
 3d_models/
+
+# Raw photos and source clips for the website media
+base_images/
+media-src/
+
+# Local assistant files
+.claude/
+
+# Internal planning notes and prompts (the repository is public)
+docs/vortex-*.md
+docs/vortex-design-direction.html
+docs/website-decisions.md
+docs/media/*.md

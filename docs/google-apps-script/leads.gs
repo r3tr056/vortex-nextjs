@@ -3,11 +3,16 @@
  *
  * Bound to a Google Sheet (Extensions → Apps Script). Receives POSTs from the website's
  * /api/leads and /api/ar/track routes and appends rows to two tabs:
- *   Leads  — demo requests (AR experience + site contact form)
+ *   Sheet1 — leads: demo requests (AR experience + site contact form)
  *   Events — anonymous AR funnel events
+ * The tab names are set in LEADS_TAB and EVENTS_TAB below.
  *
  * Setup: see README.md next to this file.
  */
+
+// The sheet "Vortex - Leads and AR" has the tabs "Sheet1" (leads) and "Events". Rename a tab here if you rename it in the sheet.
+var LEADS_TAB = 'Sheet1';
+var EVENTS_TAB = 'Events';
 
 var LEAD_HEADERS = [
   'Received', 'Name', 'Organisation', 'Email', 'Phone', 'Inquiry type', 'Interest',
@@ -35,12 +40,12 @@ function doPost(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     if (body.type === 'lead' && body.lead) {
       var l = body.lead;
-      sheet_(ss, 'Leads', LEAD_HEADERS).appendRow([
+      sheet_(ss, LEADS_TAB, LEAD_HEADERS).appendRow([
         new Date(), l.name, l.organisation, l.email, l.phone, l.inquiryType, l.interest,
         l.message, l.nda, l.source, l.userAgent, l.referer,
       ].map(safe_));
     } else if (body.type === 'events' && body.rows && body.rows.length) {
-      var sh = sheet_(ss, 'Events', EVENT_HEADERS);
+      var sh = sheet_(ss, EVENTS_TAB, EVENT_HEADERS);
       var rows = body.rows.map(function (r) {
         return EVENT_HEADERS.map(function (_, i) { return safe_(r[i]); });
       });
@@ -56,8 +61,9 @@ function doPost(e) {
 
 function sheet_(ss, name, headers) {
   var sh = ss.getSheetByName(name);
-  if (!sh) {
-    sh = ss.insertSheet(name);
+  if (!sh) sh = ss.insertSheet(name);
+  // A new or empty tab gets the header row. A tab that has data keeps its own header row.
+  if (sh.getLastRow() === 0) {
     sh.appendRow(headers);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, headers.length).setFontWeight('bold');

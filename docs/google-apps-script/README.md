@@ -5,7 +5,7 @@ events to a Google Apps Script web app, which appends them to a Google Sheet. Ab
 
 ## 1. Create the sheet and script
 
-1. Create a new Google Sheet, e.g. **Vortex — Leads & AR**.
+1. Open the Google Sheet **Vortex - Leads and AR**. It has the tabs **Sheet1** (leads) and **Events**. To use other tab names, change `LEADS_TAB` and `EVENTS_TAB` at the top of `leads.gs`.
 2. **Extensions → Apps Script**. Replace the default code with [`leads.gs`](./leads.gs). Save.
 3. **Project Settings (gear) → Script Properties → Add script property**
    - Property: `WEBHOOK_SECRET`
@@ -34,7 +34,7 @@ Redeploy. For local development put the same two lines in `.env.local`.
 
 ## What lands in the sheet
 
-- **Leads** tab: time, name, organisation, email, phone, inquiry type, interest, message, NDA,
+- **Sheet1** tab (the leads): time, name, organisation, email, phone, inquiry type, interest, message, NDA,
   source (`ar-sentinel`, `ar-ranger`, `site-contact`), user agent, referer.
 - **Events** tab: one row per AR event — `page_open`, `start`, `ready`, `anchored` (standee / floor /
   preview), `sequence_start`, `sequence_skip`, `sequence_complete`, `flight_start`, `mission_start`,
