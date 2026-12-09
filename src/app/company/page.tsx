@@ -1,244 +1,200 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
-import RevealObserver from '@/components/RevealObserver';
-import Link from 'next/link';
-import { timeline, values } from '@/data';
+import Band from '@/components/site/Band';
+import Briefing from '@/components/site/Briefing';
+import Chapter from '@/components/site/Chapter';
+import { slot } from '@/lib/media';
 
-export const metadata = {
-  title: 'Company — Engineers first, always',
-  description:
-    'DPIIT-registered defence technology startup. Ghaziabad, UP. TRL 6 across six platforms. Zero Chinese components. Registered vendor on GeM · iDEX 2026 applicant.',
+export const metadata: Metadata = {
+  title: 'Company',
+  description: 'Vortex Autonomous Systems builds Physical AI, command software and unmanned platforms in India.',
 };
 
-const teamDisciplines = [
-  { k: 'Aeronautical Engineering', v: 'Airframe · CF structures · motor-arm geometry' },
-  { k: 'Embedded & Avionics',      v: 'ArduPilot · PX4 · Cube Orange Plus integration' },
-  { k: 'AI / ML · Edge Inference', v: 'YOLOv8 · ByteTrack · Jetson deployment' },
-  { k: 'Systems & Firmware',       v: 'VortexDelta custom stack · MAVLink routing' },
-  { k: 'Cloud GCS Platform',       v: 'FastAPI · real-time telemetry · NPNT compliant' },
-  { k: 'Field Operations',         v: 'High-altitude · desert · tropical validation' },
+// The three parts of one system.
+const system = [
+  { href: '/autonomy/onboard-ai', label: 'Physical AI', text: 'Models that run on the platform. They find and follow objects in the video.' },
+  { href: '/autonomy/flightcloud', label: 'FlightCloud', text: 'Command software. It plans missions and manages the fleet from one screen.' },
+  { href: '/systems', label: 'Platforms', text: 'Ranger, Sentinel, Stryker, Shockwave and Atlas. Each one works with the same software.' },
 ];
 
-const credentials = [
-  { k: 'Entity',        v: 'Vortex Autonomous Systems Pvt. Ltd.' },
-  { k: 'Registration',  v: 'DPIIT Recognised Startup' },
-  { k: 'Founded',       v: '2026 · Ghaziabad, UP' },
-  { k: 'Platform TRL',  v: 'TRL 6 · all six platforms' },
-  { k: 'Supply chain',  v: '0 Chinese-origin components' },
-  { k: 'iDEX',          v: 'Open Challenge applicant · 2026' },
-  { k: 'GeM',           v: 'Registered vendor' },
-  { k: 'NPNT',          v: 'Digital Sky compliant' },
+const principles = [
+  { title: 'Show the status', text: 'Each product and function has an honest development status. A plan is not a result.' },
+  { title: 'Keep data in India', text: 'We design our ground software to keep mission data in India or on the platform.' },
+  { title: 'Welcome the audit', text: 'We keep our records so that a customer can examine them.' },
+  { title: 'Build for the operator', text: 'The person who flies the mission decides if the work is good.' },
 ];
+
+const registrations = [
+  { label: 'Company', value: 'Vortex Autonomous Systems Pvt. Ltd.' },
+  { label: 'Location', value: 'Ghaziabad, Uttar Pradesh, India' },
+  { label: 'Startup recognition', value: 'DPIIT recognised startup' },
+  { label: 'Government marketplace', value: 'GeM registered vendor' },
+  { label: 'Defence innovation', value: 'iDEX Open Challenge applicant' },
+  { label: 'Technology readiness', value: 'TRL 6 for Ranger, Sentinel and Atlas. TRL 4 for Stryker and Shockwave.' },
+];
+
+const disciplines = [
+  { title: 'Airframes and structures', text: 'Composite structures, arm and mount design, and flight testing of new airframes.' },
+  { title: 'Flight control and electronics', text: 'Flight control software, avionics and the radio link.' },
+  { title: 'AI and edge computing', text: 'Detection and tracking models that run on the onboard computer.' },
+  { title: 'Ground software', text: 'FlightCloud: mission planning, live telemetry and fleet management.' },
+  { title: 'Field operations', text: 'Test flights, customer demonstrations and support in the field.' },
+];
+
+// Add one entry for each founder or team lead. The section shows only when the list has entries.
+const team: { name: string; role: string; text?: string }[] = [];
+
+// Add one entry for each milestone. The section shows only when the list has entries.
+const milestones: { date: string; text: string }[] = [];
 
 export default function CompanyPage() {
   return (
     <>
       <Nav />
-      <RevealObserver />
+      <main id="main" className="vx">
+        <Chapter
+          heading="h1"
+          media={slot('k4')}
+          time="day"
+          label="Company"
+          title="We make machines think."
+          text="We build the AI, the command software and the platforms as one system, designed and integrated in India."
+        />
 
-      <main id="main" className="pt-nav">
-        {/* HERO */}
-        <section
-          className="section-tight"
-          style={{ borderBottom: '1px solid var(--line)', position: 'relative', overflow: 'hidden' }}
-        >
-          <div className="ambient-tl" />
-          <div className="container split-7-5" style={{ position: 'relative' }}>
+        <section className="vx-section vx-light">
+          <div className="vx-head">
             <div>
-              <span className="eyebrow reveal r1">Who We Are</span>
-              <h1 className="h1 display reveal r2">
-                Engineers first.<br /><span className="g">Always.</span>
-              </h1>
+              <span className="vx-label">Mission</span>
+              <h2 className="vx-h2">One system, from the camera to the command screen.</h2>
             </div>
-            <div className="reveal r3" style={{ alignSelf: 'end' }}>
-              <p className="body-lg" style={{ marginBottom: 20 }}>
-                A DPIIT-registered defence technology company building autonomous UAV platforms in
-                Ghaziabad, UP. Flight-validated across Ladakh high-altitude, coastal humidity,
-                and agricultural flatland.
-              </p>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <span className="tag tag-green">DPIIT Startup</span>
-                <span className="tag">Ghaziabad · UP</span>
-                <span className="tag tag-blue">0 Chinese Components</span>
-              </div>
-            </div>
+            <p className="vx-text">
+              Unmanned systems must work in the field, with the operator and with the data. We make the AI, the software and the
+              platforms together, so that each part makes the others better.
+            </p>
           </div>
-        </section>
-
-        {/* Credentials block */}
-        <section style={{ background: 'var(--surface)', borderBottom: '1px solid var(--line)' }}>
-          <div className="container section-tight split-5-5">
-            <div>
-              <span className="eyebrow reveal r1">Credentials</span>
-              <h2 className="h2 reveal r2" style={{ marginBottom: 28 }}>
-                Documentation buyers<br /><span className="g">can verify.</span>
-              </h2>
-              <p className="body-md reveal r3" style={{ marginBottom: 24, maxWidth: 440 }}>
-                Registration, supply-chain posture, and platform readiness — each line verifiable
-                against official records on request.
-              </p>
-              <Link href="/partner#contact-form" className="btn-outline reveal r3">
-                Request due-diligence pack
+          <div className="vx-pillars">
+            {system.map((s, i) => (
+              <Link key={s.label} href={s.href}>
+                <span className="vx-label">{String(i + 1).padStart(2, '0')}</span>
+                <h3>{s.label}</h3>
+                <p className="vx-text">{s.text}</p>
+                <span className="vx-more" aria-hidden="true">→</span>
               </Link>
-            </div>
-
-            <div className="spec-table reveal r3" style={{ border: '1px solid var(--line)' }}>
-              {credentials.map((r) => (
-                <div key={r.k} className="spec-row" style={{ padding: '14px 18px' }}>
-                  <span className="spec-key">{r.k}</span>
-                  <span className="spec-value">{r.v}</span>
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
         </section>
 
-        {/* Team disciplines */}
-        <section style={{ background: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
-          <div className="container section-tight">
-            <div className="split-7-5" style={{ marginBottom: 36 }}>
-              <div>
-                <span className="eyebrow reveal r1">Team</span>
-                <h2 className="h2 reveal r2" style={{ marginBottom: 0 }}>
-                  Six disciplines.<br /><span className="g">One integrated team.</span>
-                </h2>
-              </div>
-              <p className="body-lg reveal r3" style={{ alignSelf: 'end' }}>
-                A compact founding team that covers every layer of the stack in-house — from
-                airframe mechanical through embedded avionics through edge inference to cloud
-                fleet control.
-              </p>
-            </div>
+        <Band id="company-facility" caption="Our workshop in Ghaziabad" />
 
-            <div className="cards-auto-sm" style={{ border: '1px solid var(--line)' }}>
-              {teamDisciplines.map((d, i) => (
-                <div key={d.k} className="reveal" style={{ padding: 'clamp(24px, 3vw, 32px)', transitionDelay: `${i * 0.05}s` }}>
-                  <div className="mono" style={{ fontSize: 10, letterSpacing: '0.22em', color: 'var(--accent)', marginBottom: 14 }}>
-                    {String(i + 1).padStart(2, '0')}
-                  </div>
-                  <div className="display" style={{ fontSize: 18, fontWeight: 600, marginBottom: 10 }}>
-                    {d.k}
-                  </div>
-                  <p style={{ fontSize: 13, color: 'var(--sub)', lineHeight: 1.7 }}>{d.v}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Timeline */}
-        <section
-          className="section-tight"
-          style={{ background: 'var(--surface)', borderBottom: '1px solid var(--line)', position: 'relative', overflow: 'hidden' }}
-        >
-          <div className="ambient-tr" />
-          <div className="container split-5-5" style={{ position: 'relative' }}>
+        <section className="vx-section">
+          <div className="vx-head">
             <div>
-              <span className="eyebrow reveal r1">Path to here</span>
-              <h2 className="h2 reveal r2" style={{ marginBottom: 20 }}>
-                Competition team<br />to company.
-              </h2>
-              <p className="body-md reveal r3" style={{ maxWidth: 380 }}>
-                ISRO IROC-U to NIDAR to a registered defence startup — one year, six platforms,
-                zero shortcuts.
-              </p>
+              <span className="vx-label">Principles</span>
+              <h2 className="vx-h2">How we work.</h2>
             </div>
+            <p className="vx-text">These four rules control our work.</p>
+          </div>
+          <ol className="vx-numbered">
+            {principles.map((p, i) => (
+              <li key={p.title}>
+                <span className="vx-label">{String(i + 1).padStart(2, '0')}</span>
+                <h3>{p.title}</h3>
+                <p className="vx-text">{p.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-            <ol style={{ listStyle: 'none' }}>
-              {timeline.map((item, idx) => (
-                <li
-                  key={item.year}
-                  className="row-2col-year reveal"
-                  style={{
-                    padding: '24px 0',
-                    borderBottom: '1px solid var(--line)',
-                    transitionDelay: `${idx * 0.05}s`,
-                  }}
-                >
-                  <div
-                    className="mono"
-                    style={{ fontSize: 11, color: 'var(--accent)', letterSpacing: '0.12em', paddingTop: 4 }}
-                  >
-                    {item.year}
-                  </div>
-                  <div>
-                    <div className="display" style={{ fontSize: 18, fontWeight: 600, marginBottom: 6 }}>
-                      {item.title}
-                    </div>
-                    <p style={{ fontSize: 13.5, color: 'var(--sub)', lineHeight: 1.7, marginBottom: 0 }}>
-                      {item.body}
-                    </p>
-                  </div>
+        <section className="vx-section vx-light">
+          <div className="vx-head">
+            <div>
+              <span className="vx-label">Records</span>
+              <h2 className="vx-h2">Registrations.</h2>
+            </div>
+            <p className="vx-text">
+              We give the documents on request. <Link href="/partner#contact-form">Contact us.</Link>
+            </p>
+          </div>
+          <dl className="vx-facts">
+            {registrations.map((r) => (
+              <div key={r.label}>
+                <dt className="vx-label">{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <Band id="company-field" caption="Field testing" />
+
+        {milestones.length > 0 && (
+          <section className="vx-section">
+            <div className="vx-head">
+              <div>
+                <span className="vx-label">History</span>
+                <h2 className="vx-h2">Milestones.</h2>
+              </div>
+            </div>
+            <ol className="vx-timeline">
+              {milestones.map((m) => (
+                <li key={m.date}>
+                  <span className="vx-label">{m.date}</span>
+                  <p className="vx-text">{m.text}</p>
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
+          </section>
+        )}
 
-        {/* Values — operating principles */}
-        <section style={{ background: 'var(--bg)', borderBottom: '1px solid var(--line)' }}>
-          <div className="container section-tight">
-            <div className="split-7-5" style={{ marginBottom: 36 }}>
+        {team.length > 0 && (
+          <section className="vx-section vx-light">
+            <div className="vx-head">
               <div>
-                <span className="eyebrow eyebrow-blue reveal r1">How we work</span>
-                <h2 className="h2 reveal r2" style={{ marginBottom: 0 }}>
-                  Six principles.<br /><span className="g">Non-negotiable.</span>
-                </h2>
+                <span className="vx-label">Team</span>
+                <h2 className="vx-h2">Who builds it.</h2>
               </div>
-              <p className="body-lg reveal r3" style={{ alignSelf: 'end' }}>
-                Operational commitments we can show you in code, BOMs, and flight logs — not slide
-                decks.
-              </p>
             </div>
-
-            <div className="cards-auto-sm" style={{ border: '1px solid var(--line)' }}>
-              {values.map((v, i) => (
-                <div
-                  key={v.num}
-                  className="reveal"
-                  style={{
-                    padding: 'clamp(26px, 3vw, 36px)',
-                    borderTop: `2px solid ${i === 0 ? 'var(--accent)' : 'transparent'}`,
-                    transitionDelay: `${i * 0.05}s`,
-                  }}
-                >
-                  <div className="mono" style={{ fontSize: 10, letterSpacing: '0.22em', color: 'var(--muted)', marginBottom: 20 }}>
-                    {v.num}
-                  </div>
-                  <div className="display" style={{ fontSize: 20, fontWeight: 600, marginBottom: 12 }}>
-                    {v.title}
-                  </div>
-                  <p style={{ fontSize: 13.5, color: 'var(--sub)', lineHeight: 1.7 }}>{v.body}</p>
-                </div>
+            <div className="vx-cards">
+              {team.map((m) => (
+                <article key={m.name}>
+                  <h3>{m.name}</h3>
+                  <span className="vx-label">{m.role}</span>
+                  {m.text && <p className="vx-text">{m.text}</p>}
+                </article>
               ))}
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
-        {/* CTA */}
-        <section
-          className="section-tight"
-          style={{ background: 'var(--surface-2)', borderBottom: '1px solid var(--line)', position: 'relative', overflow: 'hidden' }}
-        >
-          <div className="ambient-tl" />
-          <div className="container cta-band" style={{ position: 'relative' }}>
+        <section className="vx-section" id="careers" style={{ scrollMarginTop: 'var(--vx-nav)' }}>
+          <div className="vx-head">
             <div>
-              <span className="eyebrow reveal r1">Work with us</span>
-              <h2 className="h2 reveal r2" style={{ fontSize: 'clamp(26px, 4vw, 48px)' }}>
-                Defence · Government · Enterprise.
-              </h2>
-              <p className="body-md reveal r3" style={{ marginTop: 10, marginBottom: 0, maxWidth: 520 }}>
-                One briefing covers procurement path, platform fit, and timelines.
-              </p>
+              <span className="vx-label">Careers</span>
+              <h2 className="vx-h2">Build with us.</h2>
             </div>
-            <div className="reveal r3" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <Link href="/partner#contact-form" className="btn-primary">Get in Touch <span className="arr">→</span></Link>
-              <Link href="/partner/one-pager" className="btn-outline">One-Pager</Link>
+            <div>
+              <p className="vx-text">
+                We look for engineers who like to see their work fly. Send us your work, not only your résumé.
+              </p>
+              <div className="vx-actions">
+                <a href="mailto:info@vortexsystem.org?subject=Careers" className="vx-btn is-lime">Write to us <span aria-hidden="true">→</span></a>
+              </div>
             </div>
           </div>
+          <ul className="vx-chips">
+            {disciplines.map((d) => (
+              <li key={d.title}>
+                <h3>{d.title}</h3>
+                <p className="vx-text">{d.text}</p>
+              </li>
+            ))}
+          </ul>
         </section>
-      </main>
 
+        <Briefing />
+      </main>
       <Footer />
     </>
   );

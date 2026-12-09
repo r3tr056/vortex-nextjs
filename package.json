@@ -11,17 +11,21 @@
     "lint": "eslint src scripts eslint.config.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-transform-types --no-warnings src/ar/core/*.test.ts",
-    "ar:model": "node scripts/process-drone-model.mjs"
+    "ar:model": "node scripts/process-drone-model.mjs",
+    "media:cad": "node scripts/build-site-media.mjs",
+    "media:atlas": "node scripts/build-atlas-drawing.mjs",
+    "media:turn": "node scripts/build-turntable.mjs",
+    "media:film": "node scripts/build-story-film.mjs",
+    "media:import": "node scripts/import-media.mjs",
+    "media:og": "node scripts/build-og-image.mjs"
   },
   "dependencies": {
     "@8thwall/engine-binary": "1.0.0",
-    "clsx": "^2.1.1",
-    "framer-motion": "^12.38.0",
     "lucide-react": "^1.14.0",
+    "motion": "^15.0.2",
     "next": "^16.1.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "tailwind-merge": "^3.5.0",
     "three": "^0.186.1"
   },
   "devDependencies": {
@@ -38,5 +42,8 @@
     "eslint-config-next": "^16.1.7",
     "meshoptimizer": "^1.2.0",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

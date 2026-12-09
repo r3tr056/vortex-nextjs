@@ -1,329 +1,143 @@
-'use client';
-
+/* eslint-disable @next/next/no-img-element */
+import { Fragment } from 'react';
+import Link from 'next/link';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
-import HeroCarousel from '@/components/HeroCarousel';
-import IntelStrip from '@/components/IntelStrip';
-import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { systems, capabilityLayers, timeline, values } from '@/data';
+import Briefing from '@/components/site/Briefing';
+import FilmStory, { type Caption } from '@/components/site/FilmStory';
+import PlatformTiles from '@/components/site/PlatformTiles';
+import Scene, { type Time } from '@/components/site/Scene';
+import { film, slot } from '@/lib/media';
 
-/* ─────────────────────────────────────────────
-   Narrative content
-───────────────────────────────────────────── */
-
-// THE GAP — why this company exists, now.
-const gapStats = [
-  {
-    num: '₹40k', unit: ' Cr',
-    cap: 'Indian UAV procurement budget unlocked post-Operation Sindoor — the largest indigenous air-systems push in a generation.',
-    src: 'MoD · 2025',
-  },
-  {
-    num: '50', unit: 'k',
-    cap: "The Army's projected annual small-UAV demand — against a supply base still dependent on foreign sub-systems.",
-    src: 'Army Design Bureau',
-  },
-  {
-    num: '71', unit: '%',
-    cap: 'Type-Certification rejection rate for agri-drones — most fail on traceable, compliant, indigenous supply chains.',
-    src: 'DGCA · NTH',
-  },
+// The keyframes of one continuous flight: public/media/story/k0 ... k8.
+// "craft" shows only on the drawn placeholder. Keyframes without a platform are the hand-overs.
+const keyframes: { time: Time; craft?: string }[] = [
+  { time: 'dawn', craft: 'ranger' },
+  { time: 'dawn', craft: 'ranger' },
+  { time: 'dawn' },
+  { time: 'day', craft: 'sentinel' },
+  { time: 'day' },
+  { time: 'dusk', craft: 'shockwave' },
+  { time: 'night' },
+  { time: 'night', craft: 'stryker' },
+  { time: 'night' },
 ];
 
-// THE PLATFORMS — grouped by mission family, sourced from the catalog.
-const byId = Object.fromEntries(systems.map((s) => [s.id, s]));
-const domains = [
-  {
-    title: 'Defence & Strike',
-    meta: '03 platforms · MoD-exempt',
-    ids: ['vas04', 'vas05', 'vas06'],
-  },
-  {
-    title: 'Industry & Civil',
-    meta: '03 platforms · GeM-listed',
-    ids: ['vas03', 'vas01', 'vas02'],
-  },
+const captions: Caption[] = [
+  { from: 0, to: 0.7, label: 'Vortex Autonomous Systems', title: 'Making machines think.', text: 'Physical AI, command software and platforms. One system, designed and integrated in India.' },
+  { from: 0.8, to: 1.7, label: '05:40 · Survey', title: 'Map the ground.', text: 'Ranger flies planned routes and brings back a current picture of the terrain.' },
+  { from: 2.7, to: 3.6, label: '13:00 · Surveillance', title: 'Keep watch.', text: 'Sentinel holds a position and sends stabilised video to the ground team.' },
+  { from: 4.7, to: 5.6, label: '18:10 · Long distance', title: 'Cover the distance.', text: 'Shockwave takes off vertically, then flies on its wing along the valley.' },
+  { from: 6.7, to: 7.4, label: '22:30 · Search and rescue', title: 'Find people.', text: 'In a disaster, a platform can look where a team cannot go quickly.' },
+  { from: 7.7, to: 8, label: 'Command and control', title: 'One screen. Every flight.', text: 'FlightCloud plans the mission, shows live telemetry and manages the fleet.' },
 ];
 
-// THE PROOF — credibility at a glance.
-const proof = [
-  { k: 'TRL 6', v: 'All six platforms' },
-  { k: '0', v: 'Chinese components', g: true },
-  { k: '70%', v: 'Made in India' },
-  { k: 'DPIIT', v: 'Recognised startup' },
-  { k: 'iDEX', v: '2026 applicant' },
-  { k: 'GeM', v: 'Registered vendor' },
-];
-
-/* ── Motion ── */
-const fadeUp = {
-  hidden: { opacity: 0, y: 28 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] as const } },
-};
-const stagger = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-};
-const viewport = { once: true, margin: '-80px' } as const;
-
-function Chapter({ num, label, center }: { num: string; label: string; center?: boolean }) {
+function layer({ time, craft }: (typeof keyframes)[number], i: number) {
+  const still = slot(`k${i}`).poster;
   return (
-    <span className={`chapter${center ? ' chapter-center' : ''}`}>
-      <span className="chapter-num">{num}</span>
-      <span className="chapter-rule" />
-      {label}
-    </span>
+    <Fragment key={i}>
+      <div className="vx-media">
+        {still ? (
+          <img className="vx-fill" src={still} alt="" loading={i < 2 ? 'eager' : 'lazy'} />
+        ) : (
+          <>
+            <Scene time={time} />
+            {craft && <img className="vx-craft-over" src={`/media/cad/${craft}.webp`} alt="" loading={i < 2 ? 'eager' : 'lazy'} />}
+          </>
+        )}
+      </div>
+      <span className="vx-flag">{still ? 'Illustration' : `Placeholder · k${i}`}</span>
+    </Fragment>
   );
 }
 
 export default function HomePage() {
+  const flightCloud = slot('auto-flightcloud').poster;
+  const onboard = slot('auto-ai').poster;
   return (
     <>
       <Nav />
+      <main id="main" className="vx">
+        <FilmStory layers={keyframes.map(layer)} captions={captions} film={film()} />
 
-      <main id="main">
-        <HeroCarousel />
-
-        {/* ═══ 01 · THE GAP ═══ */}
-        <section className="section" style={{ background: 'var(--bg)', borderBottom: '1px solid var(--line)', position: 'relative', overflow: 'hidden' }}>
-          <div className="ambient-tl" />
-          <motion.div className="container" style={{ position: 'relative' }} initial="hidden" whileInView="visible" viewport={viewport} variants={stagger}>
-            <div className="story-head">
-              <motion.div variants={fadeUp}>
-                <Chapter num="01" label="The Gap" />
-                <h2 className="h2" style={{ marginBottom: 0 }}>
-                  India can design the mission.<br />
-                  <span className="g">The supply chain is the front line.</span>
-                </h2>
-              </motion.div>
-              <motion.p variants={fadeUp} className="body-lg lede measure" style={{ alignSelf: 'end' }}>
-                Demand has never been higher — or more exposed. The platforms that win
-                tomorrow&apos;s contracts must be traceable to the silicon. That is the gap
-                Vortex was built to close.
-              </motion.p>
+        <section className="vx-section vx-light" id="platforms" style={{ scrollMarginTop: 'var(--vx-nav)' }}>
+          <div className="vx-head">
+            <div>
+              <span className="vx-label">Platforms</span>
+              <h2 className="vx-h2">Platforms for the task.</h2>
             </div>
-
-            <motion.div variants={fadeUp} className="gap-grid">
-              {gapStats.map((s) => (
-                <div key={s.src} className="gap-stat">
-                  <span className="num">{s.num}<span className="u">{s.unit}</span></span>
-                  <p className="cap">{s.cap}</p>
-                  <span className="src">Source · {s.src}</span>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
+            <p className="vx-text">Multirotor, VTOL and FPV platforms. Each one works with the same software.</p>
+          </div>
+          <PlatformTiles />
         </section>
 
-        {/* ═══ 02 · THE THESIS ═══ */}
-        <section className="section" style={{ background: 'var(--surface)', borderBottom: '1px solid var(--line)' }}>
-          <motion.div className="container" style={{ maxWidth: 1040 }} initial="hidden" whileInView="visible" viewport={viewport} variants={stagger}>
-            <motion.div variants={fadeUp}><Chapter num="02" label="The Thesis" /></motion.div>
-            <motion.p variants={fadeUp} className="statement measure-lg" style={{ marginBottom: 40 }}>
-              We don&apos;t assemble drones. We engineer the whole stack —
-              <span className="hl"> airframe, flight control, edge AI, and ground software </span>
-              under one roof, on Indian soil, with <span className="hl">zero foreign dependency</span>.
-              <span className="dim"> Silicon to sky.</span>
-            </motion.p>
-            <motion.div variants={fadeUp}>
-              <Link href="/capabilities" className="btn-arrow">
-                See how the stack is built <span className="arr">→</span>
-              </Link>
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* ═══ 03 · THE STACK ═══ */}
-        <section className="section" style={{ background: 'var(--bg)', borderBottom: '1px solid var(--line)', position: 'relative', overflow: 'hidden' }}>
-          <div className="ambient-tr" />
-          <motion.div className="container" style={{ position: 'relative' }} initial="hidden" whileInView="visible" viewport={viewport} variants={stagger}>
-            <div className="story-head">
-              <motion.div variants={fadeUp}>
-                <Chapter num="03" label="The Stack" />
-                <h2 className="h2" style={{ marginBottom: 0 }}>
-                  Five layers.<br /><span className="g">One native system.</span>
-                </h2>
-              </motion.div>
-              <motion.p variants={fadeUp} className="body-lg lede measure" style={{ alignSelf: 'end' }}>
-                Every layer is developed in-house — so security, performance, and upgrades
-                stay in Vortex&apos;s control, never a vendor&apos;s. This is the moat.
-              </motion.p>
+        <section className="vx-section">
+          <div className="vx-head">
+            <div>
+              <span className="vx-label">Autonomy</span>
+              <h2 className="vx-h2">One mind for the fleet.</h2>
             </div>
-
-            <motion.div variants={fadeUp} className="stack">
-              {capabilityLayers.map((l) => {
-                const progress = l.statusClass === 'blue';
-                return (
-                  <div key={l.num} className="stack-row">
-                    <div className="stack-layer">{l.num}</div>
-                    <div>
-                      <span className={`stack-status${progress ? ' is-progress' : ''}`}>
-                        <span className="dot" />{l.status}
-                      </span>
-                      <div className="stack-name">{l.name}</div>
-                      <p className="stack-sub measure">{l.sub}</p>
-                    </div>
-                    <ul className="stack-tech">
-                      {l.tech.slice(0, 4).map((t) => (
-                        <li key={t}>{t}</li>
+            <div>
+              <p className="vx-text">Software on the platform and software on the ground, built to work together.</p>
+              <div className="vx-actions">
+                <Link href="/autonomy" className="vx-btn">Autonomy <span aria-hidden="true">→</span></Link>
+              </div>
+            </div>
+          </div>
+          <div className="vx-split">
+            <article className="vx-panel">
+              <figure>
+                {flightCloud ? (
+                  <img src={flightCloud} alt="" loading="lazy" />
+                ) : (
+                  <svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <g stroke="#e9ebe3" strokeOpacity="0.12" fill="none">
+                      {[60, 120, 180, 240, 300, 360].map((y) => (
+                        <path key={y} d={`M0 ${y} C 160 ${y - 55}, 300 ${y + 45}, 640 ${y - 20}`} />
                       ))}
-                    </ul>
-                  </div>
-                );
-              })}
-            </motion.div>
-          </motion.div>
+                    </g>
+                    <path d="M70 320 L190 210 L320 250 L430 130 L560 90" stroke="#b8e043" strokeWidth="2" strokeDasharray="7 7" fill="none" />
+                    {[[190, 210], [430, 130], [560, 90]].map(([x, y]) => (
+                      <path key={x} d={`M${x} ${y - 11} L${x + 9} ${y + 8} L${x - 9} ${y + 8} Z`} fill="#e9ebe3" />
+                    ))}
+                    <rect x="62" y="312" width="16" height="16" fill="#b8e043" />
+                  </svg>
+                )}
+                <figcaption>Illustration</figcaption>
+              </figure>
+              <span className="vx-label">Command and control · In development</span>
+              <h3 className="vx-h3">FlightCloud</h3>
+              <p className="vx-text">Plan missions, see live telemetry and manage the fleet from one screen.</p>
+            </article>
+            <article className="vx-panel">
+              <figure>
+                {onboard ? (
+                  <img src={onboard} alt="" loading="lazy" />
+                ) : (
+                  <svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <rect width="640" height="400" fill="#18201d" />
+                    <path d="M-20 330 C 120 300, 200 200, 330 215 S 520 130, 660 120" stroke="#39463f" strokeWidth="34" fill="none" />
+                    <g fill="none" stroke="#b8e043" strokeWidth="2">
+                      <rect x="176" y="214" width="66" height="44" />
+                      <rect x="420" y="128" width="58" height="40" />
+                    </g>
+                    <g fill="#b8e043" fontSize="13" fontFamily="monospace">
+                      <text x="176" y="206">PERSON</text>
+                      <text x="420" y="120">PERSON</text>
+                    </g>
+                  </svg>
+                )}
+                <figcaption>Illustration</figcaption>
+              </figure>
+              <span className="vx-label">Onboard AI · In integration</span>
+              <h3 className="vx-h3">Physical AI</h3>
+              <p className="vx-text">Models on the platform find and follow objects in the video, also without a network.</p>
+            </article>
+          </div>
         </section>
 
-        {/* ═══ 04 · THE PLATFORMS ═══ */}
-        <section className="section" style={{ background: 'var(--surface)', borderBottom: '1px solid var(--line)' }}>
-          <motion.div className="container" initial="hidden" whileInView="visible" viewport={viewport} variants={stagger}>
-            <div className="story-head">
-              <motion.div variants={fadeUp}>
-                <Chapter num="04" label="The Platforms" />
-                <h2 className="h2" style={{ marginBottom: 0 }}>
-                  Six platforms.<br /><span className="g">Every mission profile.</span>
-                </h2>
-              </motion.div>
-              <motion.div variants={fadeUp} style={{ alignSelf: 'end' }}>
-                <p className="body-lg lede measure" style={{ marginBottom: 16 }}>
-                  One avionics stack, six airframes. Rapid deployment and unified training
-                  across defence, enterprise, and agriculture.
-                </p>
-                <Link href="/systems" className="btn-arrow">
-                  View full catalog <span className="arr">→</span>
-                </Link>
-              </motion.div>
-            </div>
-
-            <motion.div variants={fadeUp}>
-              {domains.map((d) => (
-                <div key={d.title} className="domain">
-                  <div className="domain-head">
-                    <span className="domain-title">{d.title}</span>
-                    <span className="domain-meta">{d.meta}</span>
-                  </div>
-                  {d.ids.map((id) => {
-                    const s = byId[id];
-                    if (!s) return null;
-                    return (
-                      <Link key={id} href={`/systems/${id}`} className="platform">
-                        <span className={`platform-id${s.featured ? ' restricted' : ''}`}>{s.num}</span>
-                        <span>
-                          <span className="platform-name" style={{ display: 'block' }}>{s.name}</span>
-                          <span className="platform-cat">{s.category}</span>
-                          <span className="platform-desc" style={{ display: 'block' }}>{s.sub}</span>
-                        </span>
-                        <span className={`platform-spec${s.featured ? ' restricted' : ''}`}>
-                          {s.featured ? 'Restricted · NDA' : s.keySpec}
-                        </span>
-                        <span className="platform-arrow">→</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* ═══ 05 · THE PROOF ═══ */}
-        <section className="section" style={{ background: 'var(--bg)', borderBottom: '1px solid var(--line)', position: 'relative', overflow: 'hidden' }}>
-          <div className="ambient-center" />
-          <motion.div className="container" style={{ position: 'relative' }} initial="hidden" whileInView="visible" viewport={viewport} variants={stagger}>
-            <div className="story-head">
-              <motion.div variants={fadeUp}>
-                <Chapter num="05" label="The Proof" />
-                <h2 className="h2" style={{ marginBottom: 0 }}>
-                  Not a render.<br /><span className="g">Built to be checked.</span>
-                </h2>
-              </motion.div>
-              <motion.p variants={fadeUp} className="body-lg lede measure" style={{ alignSelf: 'end' }}>
-                Flight-proven hardware, documented to the standard of entities that expect to
-                audit it — MoD due diligence, export review, supply-chain inspection.
-              </motion.p>
-            </div>
-
-            <motion.div variants={fadeUp} className="proof-row" style={{ marginBottom: 'clamp(48px, 6vw, 80px)' }}>
-              {proof.map((p) => (
-                <div key={p.k + p.v} className="proof-cell">
-                  <span className="k">{p.g ? <span className="g">{p.k}</span> : p.k}</span>
-                  <span className="v">{p.v}</span>
-                </div>
-              ))}
-            </motion.div>
-
-            <motion.div variants={fadeUp} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '0 clamp(32px, 4vw, 64px)' }}>
-              {values.slice(0, 6).map((v) => (
-                <div key={v.num} className="principle">
-                  <span className="principle-num">{v.num}</span>
-                  <div>
-                    <div className="principle-title">{v.title}</div>
-                    <p className="principle-body">{v.body}</p>
-                  </div>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* ═══ 06 · THE JOURNEY ═══ */}
-        <section className="section" style={{ background: 'var(--surface)', borderBottom: '1px solid var(--line)' }}>
-          <motion.div className="container" initial="hidden" whileInView="visible" viewport={viewport} variants={stagger}>
-            <div className="story-head">
-              <motion.div variants={fadeUp}>
-                <Chapter num="06" label="The Journey" />
-                <h2 className="h2" style={{ marginBottom: 0 }}>
-                  Student team to<br /><span className="g">drone company. One year.</span>
-                </h2>
-              </motion.div>
-              <motion.p variants={fadeUp} className="body-lg lede measure" style={{ alignSelf: 'end' }}>
-                Every subsystem earned its TRL-6 rating in the field, not the lab — debugged at
-                competitions across North India before it ever became a product.
-              </motion.p>
-            </div>
-
-            <motion.div variants={fadeUp} className="journey">
-              {timeline.map((t, i) => (
-                <div key={t.year} className={`journey-row${i === timeline.length - 1 ? ' is-future' : ''}`}>
-                  <span className="journey-year">{t.year}</span>
-                  <div>
-                    <div className="journey-title">{t.title}</div>
-                    <p className="journey-body">{t.body}</p>
-                  </div>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </section>
-
-        <IntelStrip />
-
-        {/* ═══ FINAL CTA ═══ */}
-        <section className="section cta-final" style={{ background: 'var(--bg)', borderTop: '1px solid var(--line)' }}>
-          <div className="ambient-tr" />
-          <motion.div className="container cta-final-inner" style={{ position: 'relative' }} initial="hidden" whileInView="visible" viewport={viewport} variants={stagger}>
-            <motion.div variants={fadeUp}>
-              <Chapter num="07" label="Engage" />
-              <h2 className="h2" style={{ marginBottom: 20 }}>Bring us the mission.</h2>
-              <p className="body-lg lede measure" style={{ marginBottom: 0 }}>
-                Whether you procure for defence or scale enterprise operations, you talk to the
-                engineers who built the stack — not a sales layer.
-              </p>
-            </motion.div>
-            <motion.div variants={fadeUp} style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <Link href="/partner#contact-form" className="btn-primary">
-                Request a briefing <span className="arr">→</span>
-              </Link>
-              <Link href="/partner/one-pager" className="btn-outline">
-                Investor one-pager
-              </Link>
-            </motion.div>
-          </motion.div>
-        </section>
+        <Briefing />
       </main>
-
       <Footer />
     </>
   );

@@ -1,69 +1,54 @@
-import Link from 'next/link';
 import Image from 'next/image';
+import Link from 'next/link';
+import { products } from '@/content/products';
 
-const platformLinks = [
-  { href: '/systems', label: 'All Platforms' },
-  { href: '/systems/vas01', label: 'Atlas · Logistics' },
-  { href: '/systems/vas02', label: 'Atlas Ag' },
-  { href: '/systems/vas03', label: 'Ranger · ISR' },
-  { href: '/systems/vas04', label: 'Sentinel' },
-];
-
-const companyLinks = [
+const company = [
   { href: '/company', label: 'Company' },
-  { href: '/capabilities', label: 'Capabilities' },
-  { href: '/partner', label: 'Partner' },
-  { href: '/partner/one-pager', label: 'Investor One-Pager' },
+  { href: '/autonomy', label: 'Autonomy' },
+  { href: '/missions', label: 'Missions' },
+  { href: '/partner', label: 'Partners and investors' },
 ];
 
 export default function Footer() {
   return (
-    <footer role="contentinfo">
-      <div className="footer-brand">
-        <Link href="/" className="footer-brand-mark" aria-label="Vortex Autonomous Systems — home">
-          <Image
-            src="/vortex_logo.png"
-            alt="Vortex Autonomous Systems"
-            width={300}
-            height={300}
-            style={{ width: 'auto', height: 'clamp(160px, 18vw, 200px)', display: 'block', opacity: 0.72 }}
-          />
-        </Link>
-        <p className="footer-brand-sub">
-          Autonomous air capability, built in India. Six platforms. One indigenous stack.
-          Zero Chinese components.
-        </p>
+    <footer className="vx-footer">
+      <div className="vx-footer-grid">
+        <div>
+          <Link href="/">
+            <Image src="/media/brand/logo.png" alt="Vortex Autonomous Systems, home" width={261} height={68} />
+          </Link>
+        </div>
+        <nav aria-label="Platforms">
+          <span className="vx-label">Platforms</span>
+          <ul>
+            {products.map((p) => (
+              <li key={p.slug}>
+                <Link href={`/systems/${p.slug}`}>{p.name}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label="Company">
+          <span className="vx-label">Company</span>
+          <ul>
+            {company.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href}>{l.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div>
+          <span className="vx-label">Contact</span>
+          <ul>
+            <li><a href="mailto:info@vortexsystem.org">info@vortexsystem.org</a></li>
+            <li>Ghaziabad, Uttar Pradesh, India</li>
+          </ul>
+        </div>
       </div>
-
-      <nav className="footer-nav" aria-label="Footer">
-        <div className="footer-nav-col">
-          <h5>Platforms</h5>
-          <ul>
-            {platformLinks.map((l) => (
-              <li key={l.href}><Link href={l.href}>{l.label}</Link></li>
-            ))}
-          </ul>
-        </div>
-        <div className="footer-nav-col">
-          <h5>Company</h5>
-          <ul>
-            {companyLinks.map((l) => (
-              <li key={l.href}><Link href={l.href}>{l.label}</Link></li>
-            ))}
-          </ul>
-        </div>
-      </nav>
-
-      <address className="footer-contact" style={{ fontStyle: 'normal' }}>
-        <div>Ghaziabad, Uttar Pradesh</div>
-        <div>India</div>
-        <div style={{ height: 4 }} />
-        <a href="mailto:info@vortexsystem.org">info@vortexsystem.org</a>
-      </address>
-
-      <div className="footer-base">
+      <div className="vx-footer-base vx-label">
         <span>© 2026 Vortex Autonomous Systems Pvt. Ltd.</span>
-        <span>DPIIT Registered · GeM Vendor · iDEX 2026</span>
+        <span>Designed and integrated in India</span>
       </div>
     </footer>
   );
