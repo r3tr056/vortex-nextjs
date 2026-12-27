@@ -1,6 +1,6 @@
 // The first page: machine sight, the assembly of the five platforms, and the swarm.
 import * as THREE from 'three';
-import { $, BONE, U, ground, app, calm, clamp, color, curve, hump, mix, orbit, project, rig, scene, ss, track, cam } from './core.js';
+import { $, BONE, U, app, breathe, calm, cam, clamp, color, curve, ground, hump, mix, orbit, project, rig, scene, ss, track } from './core.js';
 import { NAMES, SHOW, light, lightOn, need, spinCrowd } from './craft.js';
 import { craft, hideShades, shade } from './crafts.js';
 import { HOME } from './beats.js';
@@ -95,10 +95,10 @@ const cBg = color('#000'),
 export const home = {
   warm: [2.8, 3.8, 11.4, 13.2],
   load: () =>
-    Promise.all([needWorld(), need(...NAMES)]).then(() => {
-      buildDots();
-      buildSwarm('/media/brand/logo.png');
-    }),
+    Promise.all([needWorld(), need(...NAMES)])
+      .then(buildDots)
+      .then(breathe)
+      .then(() => buildSwarm('/media/brand/logo.png')),
   enter() {
     ground('#0b0f0e');
     showWorld(true);

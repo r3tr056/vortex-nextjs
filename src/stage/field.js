@@ -1,6 +1,6 @@
 // Things that stand on the valley: routes, camera cones, radio links, houses, people, vehicles, a ground station.
 import * as THREE from 'three';
-import { $, U, app, clamp, flat, glow, mix, phone, project, scene } from './core.js';
+import { $, U, app, clamp, flat, glow, mix, lite, project, scene } from './core.js';
 import { height, riverX } from './world.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -83,7 +83,7 @@ export function aim(m, from, to, r) {
 
 /** Radio links: curved lines of constant width on the screen, with light that moves along them. */
 export class Links {
-  constructor(n, seg = phone ? 20 : 36) {
+  constructor(n, seg = lite ? 20 : 36) {
     const t = [],
       ix = [];
     for (let k = 0; k < n; k++)
@@ -266,11 +266,20 @@ export const flag = (text, cls = 'flag') => {
   return b;
 };
 /** Puts a flag above a point. Flags stay in the picture, and they do not cover each other. */
+/** The width of a label. The browser measures it again only when the number of letters changes. */
+export function widthOf(el) {
+  const n = el.textContent.length;
+  if (el.vxN !== n || !el.vxW) {
+    el.vxN = n;
+    el.vxW = el.offsetWidth;
+  }
+  return el.vxW;
+}
 export function pin(el, v, a, dy = -34) {
   let [x, y, z] = project(v);
   const seen = z < 1 && x > -40 && x < app.W + 40;
   if (a > 0.02 && seen) {
-    const w = el.offsetWidth / 2;
+    const w = widthOf(el) / 2;
     x = clamp(x, w + 10, app.W - w - 10);
     for (const q of placed) if (Math.abs(q[0] - x) < q[2] + w + 6 && Math.abs(q[1] - y - dy) < 36) y = q[1] - dy - 38;
     y = Math.max(y, 104 - dy); // Not behind the menu.

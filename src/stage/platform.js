@@ -1,6 +1,6 @@
 // A platform page: the assembly, made longer. Each platform has the same start and its own special scene.
 import * as THREE from 'three';
-import { $, INK, BONE, ground, U, app, calm, cam, clamp, curve, flat, hump, lcg, mix, orbit, phone, rig, scene, ss } from './core.js';
+import { $, INK, BONE, ground, U, app, breathe, calm, cam, clamp, curve, flat, hump, lcg, mix, orbit, lite, rig, scene, ss } from './core.js';
 import { Craft, DATA, NAMES, SHOW, key, light, lightOn, need, spinCrowd } from './craft.js';
 import { craft, crafts, hideShades, shade } from './crafts.js';
 import { PLATFORM } from './beats.js';
@@ -46,24 +46,7 @@ const hill = (x, z) =>
   0.05 * Math.sin(x * 5 + 1) * Math.sin(z * 4.3) -
   0.24 * Math.exp(-((z - 0.5 * Math.sin(x * 0.9) - 0.1) ** 2) / 0.09);
 const survey = (() => {
-  const nx = phone ? 150 : 236,
-    nz = phone ? 110 : 172,
-    p = [],
-    a = [],
-    r = lcg(21);
-  for (let j = 0; j < nz; j++)
-    for (let i = 0; i < nx; i++) {
-      const x = ((i + r() * 0.7) / nx - 0.5) * AREA[0],
-        z = ((j + r() * 0.7) / nz - 0.5) * AREA[1],
-        h = hill(x, z),
-        sl = hill(x + 0.04, z) - hill(x - 0.04, z) - (hill(x, z + 0.04) - hill(x, z - 0.04)) * 0.6,
-        c = Math.abs(((((h * 14) % 1) + 1) % 1) - 0.5);
-      p.push(x, h, z);
-      a.push(clamp(0.42 + sl * 5), c < 0.12 ? 1 : 0, h);
-    }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setAttribute('aD', new THREE.Float32BufferAttribute(a, 3));
   const m = new THREE.Points(
     g,
     new THREE.ShaderMaterial({
@@ -80,6 +63,28 @@ const survey = (() => {
   scene.add(m);
   return m;
 })();
+/** Calculates the dots of the survey area, one time. Only the platform pages need them. */
+function buildSurvey() {
+  const g = survey.geometry;
+  if (g.attributes.position) return;
+  const nx = lite ? 150 : 236,
+    nz = lite ? 110 : 172,
+    p = [],
+    a = [],
+    r = lcg(21);
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const x = ((i + r() * 0.7) / nx - 0.5) * AREA[0],
+        z = ((j + r() * 0.7) / nz - 0.5) * AREA[1],
+        h = hill(x, z),
+        sl = hill(x + 0.04, z) - hill(x - 0.04, z) - (hill(x, z + 0.04) - hill(x, z - 0.04)) * 0.6,
+        c = Math.abs(((((h * 14) % 1) + 1) % 1) - 0.5);
+      p.push(x, h, z);
+      a.push(clamp(0.42 + sl * 5), c < 0.12 ? 1 : 0, h);
+    }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('aD', new THREE.Float32BufferAttribute(a, 3));
+}
 const fan = (() => {
   const n = 60,
     g = new THREE.BufferGeometry();
@@ -129,7 +134,7 @@ const beam = (() => {
 // The air: lines that move over the wing.
 const WIND = { uTime: U.uTime, uA: { value: 0 }, uV: { value: 1 } };
 const wind = line(
-  phone ? 1400 : 3000,
+  lite ? 1400 : 3000,
   /* glsl */ `attribute float aI;uniform float uTime,uV;varying float vA;float h(float n){return fract(sin(n*127.1)*43758.5453);}
   void main(){float i=floor(aI/2.),e=mod(aI,2.);const float S=20.;float l=floor(i/S),k=mod(i,S)+e;float x=(h(l+.3)-.5)*8.6,y=(h(l+7.7)-.45)*1.7;float z0=fract(h(l+3.1)+uTime*(.13+.06*h(l+5.))*uV)*15.-7.5;float z=z0-k*.13;
     float near=exp(-y*y*5.)*exp(-pow(z+.05,2.)*2.2)*step(abs(x),1.86);float s=y>=0.?1.:-.35;y+=near*.16*s;float tip=exp(-pow(abs(x)-1.8,2.)*9.)*smoothstep(0.,2.5,z);float a=z*3.2*sign(x);x-=sin(a)*tip*.14*sign(x);y+=cos(a)*tip*.14;
@@ -322,7 +327,7 @@ export const PLAN = {
       if (u > -0.1 && u < 1.1) s.power = 0;
       if (!twins) {
         twins = [10 / 7, 15 / 7].map((k) => Object.assign(new Craft('stryker'), { k }));
-        group = Array.from({ length: phone ? 12 : 20 }, () => light('stryker', 1));
+        group = Array.from({ length: lite ? 12 : 20 }, () => light('stryker', 1));
       }
       const k = hump(1.05, 1.45, 2.05, 2.3, u);
       twins.forEach((w, i) => {
@@ -471,7 +476,7 @@ function steer(c, [roll, pitch], check) {
 }
 
 export const platform = {
-  load: (n) => need(n).then(buildDots),
+  load: (n) => need(n).then(buildDots).then(breathe).then(buildSurvey),
   enter(n, from, viaNext) {
     showWorld(false);
     name = n;

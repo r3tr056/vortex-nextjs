@@ -25,8 +25,9 @@ export function goFlat(error: unknown) {
   document.documentElement.classList.remove('stage', 'stage-ready');
 }
 
-/** This script runs before the first paint, so that the page does not change its layout later. */
-export const stageCheck = `try{if('DecompressionStream' in window&&document.createElement('canvas').getContext('webgl2'))document.documentElement.classList.add('stage')}catch(e){}`;
+/** This script runs before the first paint, so that the page does not change its layout later.
+ * A computer that draws 3D without a graphics unit gets the flat page: the 3D picture would be too slow. */
+export const stageCheck = `try{if('DecompressionStream' in window&&document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true}))document.documentElement.classList.add('stage')}catch(e){}`;
 
 // The change between two pages. The veil covers the picture until the new scene is ready.
 export const change = { viaNext: false };

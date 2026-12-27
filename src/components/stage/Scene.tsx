@@ -34,7 +34,11 @@ export default function Scene({ name, tone, next, children }: Props) {
     loadStage()
       .then(async (stage) => {
         if (stage && live && root.current) await stage.show(root.current, name, viaNext);
-        if (stage && live && next) window.setTimeout(() => live && stage.prepare(next), 2500);
+        if (stage && live)
+          window.setTimeout(async () => {
+            if (live && next) await stage.prepare(next);
+            if (live) stage.storeAll();
+          }, 2500);
       })
       .catch(goFlat)
       .finally(() => {

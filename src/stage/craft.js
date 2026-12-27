@@ -1,6 +1,6 @@
 // One platform: solid skin, ink lines, open and closed positions, moving parts, rotors and a soft shadow.
 import * as THREE from 'three';
-import { LIME, BONE, U, calm, clamp, color, flat, glow, mix, pack, phone, renderer, scene } from './core.js';
+import { LIME, BONE, U, app, breathe, calm, clamp, color, flat, glow, lite, mix, pack, renderer, scene } from './core.js';
 
 export const NAMES = ['ranger', 'sentinel', 'stryker', 'shockwave', 'atlas'];
 /** Small data of all platforms (light copies, dots) and the full data of the platforms that a page needs. */
@@ -10,17 +10,23 @@ export const needCrowd = () =>
   (loading.crowd ??= pack('crowd').then((c) => {
     for (const n of NAMES) DATA[n] = { ...c[n], ...Object.fromEntries(['lP', 'lN', 'lA', 'lI', 'F'].map((k) => [k, c[`${n}_${k}`]])) };
   }));
-export const need = (...names) =>
-  Promise.all([
+export const need = async (...names) => {
+  await Promise.all([
     needCrowd(),
     ...names.map(
       (n) =>
-        (loading[n] ??= pack(phone ? n + '-s' : n).then(async (d) => {
+        (loading[n] ??= pack(lite ? n + '-s' : n).then(async (d) => {
           await needCrowd();
           Object.assign(DATA[n], d);
         })),
     ),
   ]);
+  // One platform after the other, so that the page can scroll between two parts of the work.
+  for (const n of names) {
+    await breathe();
+    geometry(n);
+  }
+};
 /** The size on the screen: one CAD metre in scene units. */
 export const SHOW = { ranger: 2.45, sentinel: 2.15, stryker: 5.6, shockwave: 1.62, atlas: 1.5 };
 
@@ -119,15 +125,31 @@ function geometry(name) {
     for (let i = 0; i < n; i++) {
       const f = info[ids[i]],
         h = f.hub ? hubs[f.hub - 1] : null;
-      for (let k = 0; k < 3; k++) p[i * 3 + k] = pos[i * 3 + k] / 25000;
-      off.set(f.off, i * 4);
-      off[i * 4 + 3] = f.q.d;
-      sp.set([h ? h.x : 0, h ? h.z : 0, f.hub, f.limb], i * 4);
-      mt.set([PALETTE[f.q.m][1], PALETTE[f.q.m][2], f.g], i * 3);
-      cl.set(cols[f.q.m], i * 3);
+      // This runs for each point: no new arrays here.
+      const a = i * 3,
+        b = i * 4,
+        m = f.q.m,
+        x = (p[a] = pos[a] / 25000),
+        y = (p[a + 1] = pos[a + 1] / 25000),
+        z = (p[a + 2] = pos[a + 2] / 25000);
+      off[b] = f.off[0];
+      off[b + 1] = f.off[1];
+      off[b + 2] = f.off[2];
+      off[b + 3] = f.q.d;
+      sp[b + 2] = f.hub;
+      sp[b + 3] = f.limb;
+      mt[a] = PALETTE[m][1];
+      mt[a + 1] = PALETTE[m][2];
+      mt[a + 2] = f.g;
+      cl[a] = cols[m][0];
+      cl[a + 1] = cols[m][1];
+      cl[a + 2] = cols[m][2];
       if (h) {
-        h.r = Math.max(h.r, Math.hypot(p[i * 3] - h.x, p[i * 3 + 2] - h.z));
-        h.y = Math.max(h.y, p[i * 3 + 1]);
+        sp[b] = h.x;
+        sp[b + 1] = h.z;
+        const r = Math.sqrt((x - h.x) ** 2 + (z - h.z) ** 2);
+        if (r > h.r) h.r = r;
+        if (y > h.y) h.y = y;
       }
     }
     const g = new THREE.BufferGeometry();
@@ -148,11 +170,13 @@ function geometry(name) {
   const full = D.parts ? { hi: build(D.parts, D.P, D.A, D.N, D.I), lines: build(D.parts, D.L, D.LA) } : {};
   if (D.parts) {
     D.box = D.parts.map(() => [9e9, 9e9, 9e9, -9e9, -9e9, -9e9]);
-    for (let i = 0; i < D.P.length; i++) {
-      const b = D.box[D.A[Math.floor(i / 3)]],
-        k = i % 3;
-      b[k] = Math.min(b[k], D.P[i] / 25);
-      b[k + 3] = Math.max(b[k + 3], D.P[i] / 25);
+    for (let i = 0; i < D.A.length; i++) {
+      const b = D.box[D.A[i]];
+      for (let k = 0; k < 3; k++) {
+        const v = D.P[i * 3 + k] / 25;
+        if (v < b[k]) b[k] = v;
+        if (v > b[k + 3]) b[k + 3] = v;
+      }
     }
     D.P = D.N = D.I = D.L = null; // The graphics memory has them now.
   }
@@ -401,13 +425,17 @@ scene.add(key, key.target);
 export const rim = new THREE.DirectionalLight('#9fd4ff', 2);
 scene.add(rim, rim.target);
 const lv = new THREE.Vector3();
+let tick = 0;
 // The shadow stays on: a change of castShadow compiles all materials again.
 export function lightOn(pos, r, day, shadow) {
   key.position.copy(pos).add(lv.set(2.2, 3.4, -1.4).multiplyScalar(r * 0.55));
   key.target.position.copy(pos);
   key.intensity = mix(0.7, 2.6, day);
   key.shadow.intensity = shadow ? 1 : 0;
-  key.shadow.autoUpdate = shadow;
+  // A slow computer draws the shadow in every second picture.
+  tick++;
+  key.shadow.autoUpdate = shadow && app.detail > 0.5;
+  if (shadow && app.detail <= 0.5 && tick % 2) key.shadow.needsUpdate = true;
   const c = key.shadow.camera;
   if (Math.abs(c.right - r) > 0.02) {
     Object.assign(c, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: r * 5 });
@@ -470,6 +498,11 @@ export class Shade {
     if (!this.plane.visible) return;
     const p = this.c.root.position,
       up = Math.max(0.05, p.y - floor);
+    this.plane.position.set(p.x, floor, p.z);
+    this.plane.material.opacity = k * clamp(0.62 - up * 0.09, 0.1, 0.6);
+    // The shadow is soft: on a slow computer, every third picture is sufficient.
+    if (this.drawn && app.detail <= 0.5 && !app.snap && this.drawn++ % 3) return;
+    this.drawn ||= 1;
     this.cam.position.set(p.x, p.y + 20, p.z);
     this.cam.up.set(0, 0, -1);
     this.cam.lookAt(p.x, p.y, p.z);
@@ -498,7 +531,5 @@ export class Shade {
     }
     r.setRenderTarget(null);
     r.shadowMap.autoUpdate = auto;
-    this.plane.position.set(p.x, floor, p.z);
-    this.plane.material.opacity = k * clamp(0.62 - up * 0.09, 0.1, 0.6);
   }
 }

@@ -1,5 +1,6 @@
 // Names of the parts, with a thin line from each name to its part.
 import { $, app, project } from './core.js';
+import { widthOf } from './field.js';
 let owner = null,
   list = [];
 export function labels(craft, tags, a = 0) {
@@ -41,7 +42,7 @@ export function labels(craft, tags, a = 0) {
       let y = Math.max(q.y, y0 + 44, 100);
       y = Math.min(y, app.H - 110 - (n - 1 - j) * 44);
       y0 = y;
-      const w = q.el.offsetWidth,
+      const w = widthOf(q.el),
         out = app.W < 760 ? app.W / 2 - w - 14 : Math.max(Math.abs(q.x - mid) + 64, edge);
       let x = app.W < 760 ? app.W / 2 + k * out : mid + k * out;
       x = k > 0 ? Math.min(x, app.W - w - 16) : Math.max(x, w + 16);

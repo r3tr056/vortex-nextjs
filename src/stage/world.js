@@ -1,75 +1,20 @@
 // The valley, the sky, the table and the points. All shapes come from numbers.
 import * as THREE from 'three';
-import { U, clamp, pack, phone, renderer, scene } from './core.js';
+import { U, app, lite, mix, pack, renderer, scene } from './core.js';
+import { HALF, S, SIZE, heightIn } from './decode.js';
 
-export const SIZE = 160,
-  HALF = 80;
-const S = 512,
-  BASE = -7,
-  H = new Float32Array(S * S);
-let aoRaw, wRaw;
-export const height = (x, z) => {
-  const u = clamp((x + HALF) / SIZE) * (S - 1.001),
-    v = clamp((z + HALF) / SIZE) * (S - 1.001);
-  const i = Math.floor(u),
-    j = Math.floor(v),
-    a = u - i,
-    b = v - j,
-    o = j * S + i;
-  return (H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + S] * (1 - a) + H[o + S + 1] * a) * b;
-};
+export { SIZE, HALF };
+const BASE = -7;
+let H = null;
+export const height = (x, z) => heightIn(H, x, z);
 /** Loads the valley and builds its shapes, one time. */
 let loading = null;
-export const needWorld = () => (loading ??= pack('valley').then(build));
+export const needWorld = () => (loading ??= pack('valley', lite ? [220, 230] : [340, 400]).then(build));
 export const parts = {};
 export let table = null,
   cloud = null;
 
-/** A small picture of noise that repeats: height and slope. It replaces many steps of noise for each pixel. */
-function grain(size = 512, cells = 32) {
-  const rnd = new Float32Array(256 * 256);
-  let sd = 9;
-  for (let i = 0; i < rnd.length; i++) rnd[i] = (sd = (sd * 48271) % 2147483647) / 2147483647;
-  const vn = (x, y, w) => {
-    const i = Math.floor(x),
-      j = Math.floor(y),
-      a = x - i,
-      b = y - j,
-      u = a * a * (3 - 2 * a),
-      v = b * b * (3 - 2 * b),
-      q = (p, r) => rnd[(((r % w) + w) % w) * 256 + (((p % w) + w) % w)];
-    return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v;
-  };
-  const h = new Float32Array(size * size),
-    d = new Uint8Array(size * size * 4);
-  for (let j = 0; j < size; j++)
-    for (let i = 0; i < size; i++) {
-      const x = (i / size) * cells,
-        y = (j / size) * cells;
-      h[j * size + i] =
-        vn(x, y, cells) * 0.5 + vn(x * 2, y * 2, cells * 2) * 0.27 + vn(x * 4, y * 4, cells * 4) * 0.15 + vn(x * 8, y * 8, cells * 8) * 0.08;
-    }
-  const at = (i, j) => h[((j + size) % size) * size + ((i + size) % size)];
-  for (let j = 0; j < size; j++)
-    for (let i = 0; i < size; i++) {
-      const o = (j * size + i) * 4,
-        c = at(i, j);
-      d[o] = c * 255;
-      d[o + 1] = 127.5 + clamp((c - at(i + 3, j)) * 1.6, -1, 1) * 127.5;
-      d[o + 2] = 127.5 + clamp((c - at(i, j + 3)) * 1.6, -1, 1) * 127.5;
-      d[o + 3] = 255;
-    }
-  const t = new THREE.DataTexture(d, size, size);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.anisotropy = 4;
-  t.needsUpdate = true;
-  return t;
-}
-
-const shadowMap = new THREE.WebGLRenderTarget(phone ? 384 : 640, phone ? 384 : 640, { depthBuffer: false });
+const shadowMap = new THREE.WebGLRenderTarget(lite ? 384 : 640, lite ? 384 : 640, { depthBuffer: false });
 Object.assign(U, {
   uH: { value: null },
   uGrain: { value: null },
@@ -96,22 +41,20 @@ export function sunShadow() {
 }
 
 function build(V) {
-  const raw = V.H;
-  aoRaw = V.AO;
-  wRaw = V.W;
-  for (let i = 0; i < H.length; i++) H[i] = V.low + (raw[i] / 65535) * (V.top - V.low);
-  const half = new Uint16Array(S * S * 4);
-  for (let i = 0; i < S * S; i++) {
-    half[i * 4] = THREE.DataUtils.toHalfFloat(H[i]);
-    half[i * 4 + 1] = THREE.DataUtils.toHalfFloat(aoRaw[i] / 255);
-    half[i * 4 + 2] = THREE.DataUtils.toHalfFloat(wRaw[i] / 255);
-  }
-  const hTex = new THREE.DataTexture(half, S, S, THREE.RGBAFormat, THREE.HalfFloatType);
+  H = V.H;
+  const hTex = new THREE.DataTexture(V.tex, S, S, THREE.RGBAFormat, THREE.HalfFloatType);
   hTex.magFilter = hTex.minFilter = THREE.LinearFilter;
   hTex.needsUpdate = true;
 
   U.uH.value = hTex;
-  U.uGrain.value = grain();
+  const grain = new THREE.DataTexture(V.grain, 512, 512);
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+  grain.magFilter = THREE.LinearFilter;
+  grain.minFilter = THREE.LinearMipmapLinearFilter;
+  grain.generateMipmaps = true;
+  grain.anisotropy = lite ? 1 : 4;
+  grain.needsUpdate = true;
+  U.uGrain.value = grain;
   const COMMON = /* glsl */ `
 uniform sampler2D uH,uGrain,uSh; uniform float uTime,uDay,uFog,uSunK,uReveal,uPts,uContour,uPx,uSurvey,uLine,uVeil,uPaint,uGlow;
 uniform vec3 uBg,uTop,uSun; uniform vec4 uScan[3],uRect; uniform vec4 uFoot[2]; uniform vec4 uShade[8];
@@ -146,41 +89,16 @@ float fogAt(vec3 w){float d=distance(w,cameraPosition);float n=.75+.5*vn(w.xz*.0
     ),
   );
   sky.frustumCulled = false;
-  sky.renderOrder = -10;
+  sky.renderOrder = 5; // After the ground: the hidden part of the sky then costs nothing.
   scene.add(sky);
 
   // ---------- ground ----------
   parts.sky = sky;
-  const N = phone ? 220 : 340;
   {
-    const p = new Float32Array(N * N * 3),
-      n = new Float32Array(N * N * 3),
-      idx = new Uint32Array((N - 1) * (N - 1) * 6);
-    const e = SIZE / (S - 1);
-    for (let j = 0, k = 0; j < N; j++)
-      for (let i = 0; i < N; i++, k += 3) {
-        const x = (i / (N - 1)) * SIZE - HALF,
-          z = (j / (N - 1)) * SIZE - HALF;
-        p[k] = x;
-        p[k + 1] = height(x, z);
-        p[k + 2] = z;
-        const a = (height(x - e, z) - height(x + e, z)) / (2 * e),
-          b = (height(x, z - e) - height(x, z + e)) / (2 * e),
-          l = Math.hypot(a, 1, b);
-        n[k] = a / l;
-        n[k + 1] = 1 / l;
-        n[k + 2] = b / l;
-      }
-    for (let j = 0, k = 0; j < N - 1; j++)
-      for (let i = 0; i < N - 1; i++) {
-        const o = j * N + i;
-        idx.set([o, o + N, o + 1, o + 1, o + N, o + N + 1], k);
-        k += 6;
-      }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
-    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(V.p, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(V.n, 3));
+    g.setIndex(new THREE.BufferAttribute(V.idx, 1));
     const land = new THREE.Mesh(
       g,
       world(
@@ -194,24 +112,29 @@ float fogAt(vec3 w){float d=distance(w,cameraPosition);float n=.75+.5*vn(w.xz*.0
       n=normalize(n+vec3(bn.x,0,bn.y)*(1.1*near+.35)*(1.-wat));
       vec3 l=normalize(uSun);float nl=max(dot(n,l),0.);float sh=texture2D(uSh,huv(vW.xz)).r;
       float steep=1.-vN.y;
-      // Day: a bone model.
-      vec3 rock=mix(vec3(.80,.805,.765),vec3(.93,.935,.905),smoothstep(.35,.1,steep));
-      rock=mix(rock,vec3(.97,.975,.955),smoothstep(17.,27.,vW.y)*smoothstep(.55,.2,steep));
-      rock*=.93+.14*b0;
-      float hem=.5+.5*n.y;
-      vec3 day=rock*(mix(vec3(.30,.335,.345),vec3(.50,.53,.54),hem)*ao+vec3(1.,.95,.86)*nl*sh*uSunK*.66);day=day/(1.+max(day-.72,0.)*.55);
-      vec3 water=mix(BLUE*.62,BLUE*1.02,.35+.65*sh);water+=vec3(.5)*pow(max(dot(reflect(-l,vec3(0,1,0)),normalize(cameraPosition-vW)),0.),60.)*sh;
-      day=mix(day,water,wat);
-      // Night: graphite, with light only from the pulses.
-      float moon=pow(max(dot(n,normalize(vec3(-.55,.55,-.35))),0.),1.6);
-      vec3 night=vec3(.034,.045,.043)+vec3(.17,.215,.215)*moon*ao;
-      vec2 pu=pulse(vW.xz);night+=(vec3(.20,.24,.205)*pu.x*(.25+moon)+LIME*pu.y*.42)*(.4+.6*ao);
-      night=mix(night,BLUE*(.10+.25*pu.x),wat);
-      night+=mix(BLUE,LIME,.55)*uGlow*(.05+.95*max(n.y,0.))*exp(-length(vW.xz)*.03)*ao;
       // Height lines.
       float ch=vW.y/1.25;float fw=fwidth(ch);float g1=abs(fract(ch-.5)-.5)/max(fw,1e-4);float line=(1.-smoothstep(.6,1.5,g1))*smoothstep(.9,.3,fw)*(1.-wat);
-      night+=vec3(.13,.15,.135)*line*uContour*smoothstep(0.,1.,uReveal*.02);
-      day=mix(day,day*.62,line*uContour*.42);
+      vec3 day=vec3(0.),night=vec3(0.);
+      // Day: a bone model. The survey uses its light too.
+      if(uDay>.001||uSurvey>0.){
+        vec3 rock=mix(vec3(.80,.805,.765),vec3(.93,.935,.905),smoothstep(.35,.1,steep));
+        rock=mix(rock,vec3(.97,.975,.955),smoothstep(17.,27.,vW.y)*smoothstep(.55,.2,steep));
+        rock*=.93+.14*b0;
+        float hem=.5+.5*n.y;
+        day=rock*(mix(vec3(.30,.335,.345),vec3(.50,.53,.54),hem)*ao+vec3(1.,.95,.86)*nl*sh*uSunK*.66);day=day/(1.+max(day-.72,0.)*.55);
+        if(wat>.001){vec3 water=mix(BLUE*.62,BLUE*1.02,.35+.65*sh);water+=vec3(.5)*pow(max(dot(reflect(-l,vec3(0,1,0)),normalize(cameraPosition-vW)),0.),60.)*sh;
+          day=mix(day,water,wat);}
+        day=mix(day,day*.62,line*uContour*.42);
+      }
+      // Night: graphite, with light only from the pulses.
+      if(uDay<.999){
+        float moon=pow(max(dot(n,normalize(vec3(-.55,.55,-.35))),0.),1.6);
+        night=vec3(.034,.045,.043)+vec3(.17,.215,.215)*moon*ao;
+        vec2 pu=pulse(vW.xz);night+=(vec3(.20,.24,.205)*pu.x*(.25+moon)+LIME*pu.y*.42)*(.4+.6*ao);
+        night=mix(night,BLUE*(.10+.25*pu.x),wat);
+        night+=mix(BLUE,LIME,.55)*uGlow*(.05+.95*max(n.y,0.))*exp(-length(vW.xz)*.03)*ao;
+        night+=vec3(.13,.15,.135)*line*uContour*smoothstep(0.,1.,uReveal*.02);
+      }
       vec3 c=mix(night,day,uDay);
       // The survey: the flown lanes paint the map.
       vec2 r=(vW.xz-uRect.xy)/uRect.zw;if(uSurvey>0.&&uPaint>0.&&r.x>0.&&r.x<1.&&r.y>0.&&r.y<1.){
@@ -225,7 +148,7 @@ float fogAt(vec3 w){float d=distance(w,cameraPosition);float n=.75+.5*vn(w.xz*.0
         c=mix(c,mix(LIME,vec3(.05),uDay),(1.-smoothstep(0.,w,abs(k-f.z)))*f.w);}}
       // Shadows of the platforms on the table.
       for(int i=0;i<8;i++){vec4 f=uShade[i];if(f.w>0.){vec3 a=vW-f.xyz;float t=dot(a,-l);float k=length(a+l*t);c*=1.-.55*uDay*min(f.w,1.)*sh*smoothstep(f.w*1.5,f.w*.25,k)*step(0.,t);}}
-      c=mix(c,uBg,fogAt(vW));
+      float fn=.75+.5*texture2D(uGrain,vW.xz*.0016+uTime*.0016).r;c=mix(c,uBg,clamp(max(1.-exp(-pow(d*uFog*fn,2.)),uVeil),0.,1.));
       gl_FragColor=vec4(c+(hash(gl_FragCoord.xy)-.5)/255.,1.);}`,
       ),
     );
@@ -305,39 +228,20 @@ float fogAt(vec3 w){float d=distance(w,cameraPosition);float n=.75+.5*vn(w.xz*.0
    vec3 c=uBg*(1.-a*mix(.6,.8,uDay));float r=length(vW.xz);
    vec2 g=abs(fract(vW.xz/20.-.5)-.5)/fwidth(vW.xz/20.);float ln=1.-smoothstep(.0,1.2,min(g.x,g.y));c=mix(c,mix(vec3(.16,.18,.17),uBg*.86,uDay),ln*.5*smoothstep(230.,90.,r)*uLine);
    c=mix(uBg,c,uLine*smoothstep(330.,120.,r));gl_FragColor=vec4(mix(c,uBg,uVeil),1.);}`,
-      { depthWrite: false },
     ),
   );
-  table.renderOrder = -5;
+  table.renderOrder = 4;
   scene.add(table);
 
   // ---------- points ----------
   cloud = (() => {
-    const M = phone ? 230 : 400,
-      p = new Float32Array(M * M * 3),
-      a = new Float32Array(M * M * 4);
-    const e = SIZE / (S - 1);
-    let s = 3;
-    const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647;
-    for (let j = 0, k = 0; j < M; j++)
-      for (let i = 0; i < M; i++, k++) {
-        const x = ((i + rnd()) / M) * SIZE - HALF,
-          z = ((j + rnd()) / M) * SIZE - HALF,
-          h = height(x, z);
-        p.set([x, h + 0.03, z], k * 3);
-        const nx = (height(x - e, z) - height(x + e, z)) / (2 * e),
-          nz = (height(x, z - e) - height(x, z + e)) / (2 * e),
-          l = Math.hypot(nx, 1, nz);
-        const o = Math.round((z + HALF) / e) * S + Math.round((x + HALF) / e);
-        a.set([clamp((-nx * 0.62 + 0.5 - nz * 0.42) / l), (aoRaw[o] ?? 200) / 255, (wRaw[o] ?? 0) / 255, rnd()], k * 4);
-      }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    g.setAttribute('aD', new THREE.BufferAttribute(a, 4));
+    g.setAttribute('position', new THREE.BufferAttribute(V.cp, 3));
+    g.setAttribute('aD', new THREE.BufferAttribute(V.ca, 4));
     const m = new THREE.Points(
       g,
       world(
-        /* glsl */ `attribute vec4 aD;varying vec4 vC;void main(){vec3 w=position;
+        /* glsl */ `uniform float uMore;attribute vec4 aD;varying vec4 vC;void main(){vec3 w=position;
       float d0=min(distance(w.xz,uScan[0].xz),min(distance(w.xz,uScan[1].xz)+step(uScan[1].w,0.)*400.,distance(w.xz,uScan[2].xz)+step(uScan[2].w,0.)*400.));vec2 pu=pulse(w.xz);
       float seen=smoothstep(uReveal,uReveal-14.,d0);
       // New points fall into their place.
@@ -345,19 +249,27 @@ float fogAt(vec3 w){float d=distance(w,cameraPosition);float n=.75+.5*vn(w.xz*.0
       vec4 v=viewMatrix*vec4(w,1.);float dist=-v.z;
       float base=(.12+1.1*aD.x*aD.x+.35*aD.x)*aD.y;float I=seen*(base*1.25+pu.x*1.7*(.25+base))+pu.y*1.5;
       vec3 c=mix(BONE,LIME,clamp(pu.y*1.5,0.,1.));c=mix(c,mix(BLUE,vec3(1.),.2),step(.4,aD.z)*.9);
-      float f=fogAt(w);vC=vec4(c,clamp(I,0.,1.9)*(1.-f)*uPts);
+      float f=fogAt(w);vC=vec4(c,clamp(I,0.,1.9)*(1.-f)*uPts*uMore);
       gl_PointSize=clamp(uPx*(34.+18.*pu.y)/dist,1.35*uPx,5.*uPx);
       gl_Position=projectionMatrix*v;if(vC.a<.012)gl_Position=vec4(2.,2.,2.,1.);}`,
         `varying vec4 vC;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(vC.rgb,vC.a*smoothstep(.5,.25,r));}`,
-        { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending },
+        { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uMore: { value: 1 } } },
       ),
     );
     m.frustumCulled = false;
     scene.add(m);
     return m;
   })();
+  thin();
 }
 
+/** Fewer points of light when the computer is slow. The points that stay are a little brighter. */
+export function thin() {
+  if (!cloud) return;
+  const k = mix(0.35, 1, app.detail);
+  cloud.geometry.setDrawRange(0, Math.round(cloud.geometry.attributes.position.count * k));
+  cloud.material.uniforms.uMore.value = 1 + (1 - k) * 0.6;
+}
 /** Shows or hides the full world. */
 export const showWorld = (on) => {
   if (table) for (const m of [parts.sky, parts.land, parts.side, table, cloud]) m.visible = on;

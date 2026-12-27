@@ -1,7 +1,7 @@
 // The stage: one 3D picture behind all pages. A page gives its name and its runs; the scroll position gives the time.
-import { $, $$, U, app, calm, cam, clamp, phone, renderer, resize, scene, ss } from './core.js';
+import { $, $$, U, app, breathe, calm, cam, clamp, environment, lite, phone, renderer, resize, scene, ss, store } from './core.js';
 import { NAMES, need } from './craft.js';
-import { sunShadow } from './world.js';
+import { sunShadow, thin } from './world.js';
 import { autonomy } from './autonomy.js';
 import { company } from './company.js';
 import { flightcloud } from './flightcloud.js';
@@ -36,8 +36,7 @@ let page = null, // The scene on the stage now.
   last = 0,
   mx = 0,
   my = 0,
-  slow = 0.012,
-  frames = 0,
+  busy = false,
   hidden = false,
   drawn = 0,
   exit = 0, // How far the end of a run is above the lower edge of the window.
@@ -89,7 +88,7 @@ export async function show(root, next, viaNext = false) {
   rails = $$('[data-p]', root).map((el) => ({ el, p: +el.dataset.p, q: +el.dataset.q }));
   read();
   texts(target);
-  await to.load(next);
+  await Promise.all([to.load(next), environment()]);
   if (mine !== ticket) return;
   const from = name;
   page?.exit();
@@ -104,8 +103,20 @@ export async function show(root, next, viaNext = false) {
   app.vel = 0;
   page.enter(next, from, viaNext);
   hidden = false;
-  // Draw the later parts of the scene one time now. The first picture of a part can be slow, and here nobody sees it.
-  for (const t of page.warm ?? []) if (!page.frame(t, 0.016)) renderer.render(scene, cam);
+  if (!viaNext) {
+    // The browser prepares its graphics programs now, at the same time as other work.
+    busy = true;
+    await renderer.compileAsync(scene, cam);
+    // Draw the later parts of the scene one time now. The first picture of a part can be slow, and here nobody sees it.
+    for (const t of page.warm ?? []) {
+      await breathe();
+      if (mine !== ticket) return;
+      if (!page.frame(t, 0.016)) renderer.render(scene, cam);
+    }
+    if (mine !== ticket) return;
+  }
+  busy = false;
+  meter.start();
   draw(0.016);
   document.documentElement.classList.add('stage-ready');
 }
@@ -124,6 +135,12 @@ export function leave() {
 }
 /** Loads the data of a platform early, so that the change to it has no wait. */
 export const prepare = (n) => (NAMES.includes(n) ? need(n) : undefined);
+/** Puts the files of the other pages into the browser cache, when the connection is good. */
+export function storeAll() {
+  const line = navigator.connection;
+  if (phone || line?.saveData || (line?.effectiveType && line.effectiveType !== '4g')) return;
+  store(['crowd', 'valley', ...NAMES.map((n) => (lite ? n + '-s' : n))]);
+}
 /** Calls fn when the light of the scene changes: true = paper, false = night. */
 export const onLight = (fn) => {
   watchers.add(fn);
@@ -167,27 +184,72 @@ function draw(dt) {
     watchers.forEach((fn) => fn(told));
   }
 }
+/** Finds the best picture quality that this computer can draw with a good speed. */
+const meter = {
+  times: [],
+  wait: 0,
+  best: 9, // The quality that was too slow.
+  tried: null,
+  ms: 16,
+  start() {
+    this.times.length = 0;
+    this.wait = 6; // The first pictures of a page are not usual.
+  },
+  set(q) {
+    const top = Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.6);
+    q = Math.round(clamp(q, 0.5, top) * 20) / 20;
+    if (Math.abs(q - app.quality) < 0.04) return false;
+    app.quality = q;
+    app.detail = clamp((q - 0.5) / 0.4);
+    resize();
+    thin();
+    this.start();
+    try {
+      localStorage.setItem('vx-quality', q);
+    } catch {}
+    return true;
+  },
+  add(ms) {
+    if (this.wait-- > 0) return;
+    this.times.push(ms);
+    if (this.times.length < 24) return;
+    this.ms = this.times.sort((a, b) => a - b)[14]; // A little above the middle: one long picture has no effect.
+    this.times.length = 0;
+    const old = this.tried;
+    this.tried = null;
+    if (old && this.ms > old.ms * 0.93) {
+      // Fewer pixels did not help: the processor or the browser sets the speed. Go back, and do not try again soon.
+      this.set(old.q);
+      this.still = 40;
+      return;
+    }
+    if (this.still > 0) return void this.still--;
+    if (this.ms > 21) {
+      const q = app.quality;
+      this.best = Math.min(this.best, q);
+      if (this.set(q * clamp(Math.sqrt(17 / this.ms), 0.6, 0.93))) this.tried = { q, ms: this.ms };
+    } else if (this.ms < 17.6 && ++this.calm > 3) {
+      // Fast for some time: try a better picture, but not one that was too slow before.
+      this.calm = 0;
+      if (app.quality + 0.1 < this.best) this.set(app.quality + 0.1);
+    }
+  },
+  calm: 0,
+  still: 0,
+};
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  const ms = now - last,
+    dt = Math.min(0.08, ms / 1000 || 0.016);
   last = now;
-  if (!page || hidden) return; // Normal page content covers the picture.
-  // A slow scene gets fewer pixels. A fast scene gets them back.
-  slow = slow * 0.95 + dt * 0.05;
-  if (++frames % 60 === 0) {
-    const top = Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.6),
-      q = slow > 0.024 ? Math.max(0.8, app.quality - 0.15) : slow < 0.0125 ? Math.min(top, app.quality + 0.1) : app.quality;
-    if (Math.abs(q - app.quality) > 0.01 && !(q > app.quality && app.ceiling && q > app.ceiling)) {
-      if (q < app.quality) app.ceiling = app.quality - 0.05; // Do not go up and down again and again.
-      app.quality = q;
-      resize();
-    }
-  }
+  if (!page || hidden || busy) return; // Normal page content covers the picture, or the picture is not ready.
+  if (ms < 400) meter.add(ms); // Not after a pause of the browser tab.
   draw(dt);
 }
 
 export function start() {
   app.quality = Math.min(app.quality, devicePixelRatio || 1);
+  app.detail = clamp((app.quality - 0.5) / 0.4);
   resize();
   addEventListener('scroll', read, { passive: true });
   addEventListener('resize', () => {
@@ -232,8 +294,10 @@ export function start() {
     stats: () => ({
       page: name,
       T: +T.toFixed(2),
-      ms: +(slow * 1000).toFixed(1),
+      ms: +meter.ms.toFixed(1),
       quality: +app.quality.toFixed(2),
+      detail: +app.detail.toFixed(2),
+      lite,
       drawn,
       hidden,
       ...renderer.info.render,

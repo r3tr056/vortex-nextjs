@@ -1,12 +1,17 @@
 // The swarm: up to 5,000 small drones that change from one formation to the next. Also the ink dots of the page change.
 import * as THREE from 'three';
-import { U, app, calm, lcg, phone, scene } from './core.js';
+import { U, app, breathe, calm, lcg, lite, scene } from './core.js';
 import { DATA, NAMES, SHOW } from './craft.js';
 import { height } from './world.js';
 
-const N = phone ? 2600 : 5000,
+const N = lite ? 2600 : 5000,
   rnd = lcg(5),
-  order = (a) => a.sort((p, q) => Math.atan2(p[2], p[0]) - Math.atan2(q[2], q[0]));
+  // The points in the order of their angle. Each angle is calculated one time.
+  order = (a) =>
+    a
+      .map((p) => [Math.atan2(p[2], p[0]), p])
+      .sort((p, q) => p[0] - q[0])
+      .map((p) => p[1]);
 const table = (rows) => {
   const t = new THREE.DataTexture(new Float32Array(N * rows * 4), N, rows, THREE.RGBAFormat, THREE.FloatType);
   return t;
@@ -265,11 +270,14 @@ fill(
   0,
   Array.from({ length: N }, () => [rnd(), rnd(), rnd(), rnd()]),
 );
-export function buildDots() {
-  if (DU.uReady) return;
-  DU.uReady = { value: 1 };
-  NAMES.forEach((n, r) => fill(DT, r + 1, order(points(n).map(([x, y, z, w]) => [x * SHOW[n], y * SHOW[n], z * SHOW[n], w]))));
-}
+let dotsReady = null;
+export const buildDots = () =>
+  (dotsReady ??= (async () => {
+    for (const [r, n] of NAMES.entries()) {
+      await breathe();
+      fill(DT, r + 1, order(points(n).map(([x, y, z, w]) => [x * SHOW[n], y * SHOW[n], z * SHOW[n], w])));
+    }
+  })());
 export const DU = {
   uForm: { value: DT },
   uA: { value: 1 },

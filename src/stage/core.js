@@ -1,6 +1,7 @@
 // Shared tools: numbers, the renderer, the uniforms of the world and the camera rig.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { job } from './decode.js';
 import { versions } from './versions.js';
 
 /** The colour behind the scene, for the text fade and the page. */
@@ -45,7 +46,30 @@ export function curve(K, t) {
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const phone = innerWidth < 760;
-export const app = { W: 1, H: 1, time: 0, px: 0, py: 0, mouse: false, snap: false, vel: 0, light: false, portrait: 0, quality: phone ? 1.25 : 1.4 };
+/** A small computer or a phone: it gets the light 3D files and fewer points. */
+export const lite = phone || (navigator.hardwareConcurrency ?? 8) <= 4 || (navigator.deviceMemory ?? 8) <= 4;
+/** The picture quality that was correct on the last page of this visitor. */
+const known = () => {
+  try {
+    return +localStorage.getItem('vx-quality') || 0;
+  } catch {
+    return 0;
+  }
+};
+export const app = {
+  W: 1,
+  H: 1,
+  time: 0,
+  px: 0,
+  py: 0,
+  mouse: false,
+  snap: false,
+  vel: 0,
+  light: false,
+  portrait: 0,
+  detail: 1,
+  quality: known() || (phone ? 1.25 : lite ? 1 : 1.4),
+};
 
 export const color = (h) => new THREE.Color(h);
 /** The same colour, as the value that a custom shader writes to the screen. */
@@ -64,10 +88,28 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 export const scene = new THREE.Scene();
 export const cam = new THREE.PerspectiveCamera(38, 1, 0.05, 600);
-{
-  const pm = new THREE.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture;
-}
+let env = null;
+/** Makes the light of the room, one time. The browser prepares the graphics program first, so that the page does not stop. */
+export const environment = () =>
+  (env ??= (async () => {
+    const room = new RoomEnvironment(),
+      pm = new THREE.PMREMGenerator(renderer),
+      target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }),
+      size = lite ? 128 : 256,
+      filters = new THREE.Scene();
+    // The filter programs of three.js are private. If a later version changes them, this step has no effect and no error.
+    pm._setSize?.(size);
+    pm._allocateTargets?.().dispose();
+    for (const m of [pm._ggxMaterial, pm._blurMaterial]) if (m) filters.add(new THREE.Mesh(pm._lodMeshes[0].geometry, m));
+    renderer.setRenderTarget(target);
+    const ready = [room, filters].map((s) => renderer.compileAsync(s, cam));
+    renderer.setRenderTarget(null);
+    await Promise.all(ready);
+    scene.environment = pm.fromScene(room, 0.03, 0.1, 100, { size }).texture;
+    target.dispose();
+    room.dispose();
+    pm.dispose();
+  })());
 
 export const U = {
   uTime: { value: 0 },
@@ -128,26 +170,44 @@ export const project = (v) => {
   return [(pv.x * 0.5 + 0.5) * app.W, (-pv.y * 0.5 + 0.5) * app.H, pv.z];
 };
 
-const TYPES = { Int16Array, Int8Array, Uint8Array, Uint16Array, Uint32Array, Float32Array };
-/** Loads one compressed pack from /3d and restores its arrays. */
-export async function pack(name) {
-  const res = await fetch(`/3d/${name}.pack?v=${versions[name]}`);
-  if (!res.ok || !res.body) throw new Error(`The 3D file ${name} did not load (${res.status}).`);
-  const buf = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const n = new DataView(buf).getUint32(0, true),
-    head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
-  for (const [k, [type, at, len, step]] of Object.entries(head.arrays)) {
-    const out = new TYPES[type](len),
-      w = out.BYTES_PER_ELEMENT,
-      bytes = new Uint8Array(out.buffer),
-      src = new Uint8Array(buf, 4 + n + at, len * w);
-    // Each byte of the numbers has its own plane, and most numbers are differences.
-    for (let b = 0; b < w; b++) for (let i = 0, o = b * len; i < len; i++) bytes[i * w + b] = src[o + i];
-    if (step) for (let i = step; i < len; i++) out[i] += out[i - step];
-    head[k] = out;
-  }
-  return head;
+/** Gives the browser time for the page (scroll, clicks) between two parts of work. */
+export const breathe = () => (globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+
+let worker,
+  jobs = 0;
+const open = new Map();
+/** Runs one job in the worker. If the browser has no worker, the job runs here. */
+function run(task) {
+  if (worker === undefined)
+    try {
+      worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data: { id, out, error } }) => {
+        const { done, fail } = open.get(id);
+        open.delete(id);
+        if (error) fail(new Error(error));
+        else done(out);
+      };
+      worker.onerror = () => {
+        // The worker did not start: do the open jobs here.
+        worker = null;
+        for (const { task: t, done, fail } of open.values()) job(t).then(done, fail);
+        open.clear();
+      };
+    } catch {
+      worker = null;
+    }
+  if (!worker) return job(task);
+  return new Promise((done, fail) => {
+    open.set(++jobs, { task, done, fail });
+    worker.postMessage({ id: jobs, ...task });
+  });
 }
+const address = (name) => new URL(`/3d/${name}.pack?v=${versions[name]}`, location.href).href;
+/** Loads one 3D file. valley = [ground points, light points] also calculates the valley. */
+export const pack = (name, valley) => run({ url: address(name), valley });
+/** Puts files into the browser cache, so that the next page has no wait. */
+export const store = (names) => names.reduce((p, n) => p.then(() => run({ url: address(n), store: true })), Promise.resolve()).catch(() => {});
+
 export const canvasTexture = (w, h, draw) => {
   const c = document.createElement('canvas');
   c.width = w;

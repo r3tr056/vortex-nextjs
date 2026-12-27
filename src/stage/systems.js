@@ -1,6 +1,6 @@
 // The platforms page: five drawings on one sheet. Each drawing becomes a platform and leaves the paper.
 import * as THREE from 'three';
-import { $, U, app, calm, curve, flat, ground, hump, mix, orbit, phone, project, renderer, rig, scene, ss } from './core.js';
+import { $, U, app, calm, curve, flat, ground, hump, lite, mix, orbit, phone, project, renderer, rig, scene, ss } from './core.js';
 import { Craft, DATA, NAMES, SHOW, lightOn, need } from './craft.js';
 import { craft, hideShades, shade } from './crafts.js';
 import { SYSTEMS } from './beats.js';
@@ -29,7 +29,7 @@ let C, prints, pins;
 function print(name) {
   const D = DATA[name],
     R = Math.max(D.max[0] - D.min[0], D.max[2] - D.min[2]) * 0.0005 * 1.3,
-    size = phone ? 768 : 1280,
+    size = phone ? 768 : lite ? 960 : 1280,
     cx = (D.max[0] + D.min[0]) / 2000,
     cz = (D.max[2] + D.min[2]) / 2000;
   const target = new THREE.WebGLRenderTarget(size, size, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
