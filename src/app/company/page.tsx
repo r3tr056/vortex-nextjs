@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import Nav from '@/components/Nav';
-import Footer from '@/components/Footer';
-import Band from '@/components/site/Band';
-import Briefing from '@/components/site/Briefing';
-import Chapter from '@/components/site/Chapter';
-import { slot } from '@/lib/media';
+import Call from '@/components/site/Call';
+import Ways from '@/components/site/Ways';
+import { Beat, Block, Run } from '@/components/stage/Run';
+import Scene from '@/components/stage/Scene';
+import { COMPANY as B } from '@/stage/beats';
 
 export const metadata: Metadata = {
   title: 'Company',
@@ -14,9 +13,9 @@ export const metadata: Metadata = {
 
 // The three parts of one system.
 const system = [
-  { href: '/autonomy/onboard-ai', label: 'Physical AI', text: 'Models that run on the platform. They find and follow objects in the video.' },
-  { href: '/autonomy/flightcloud', label: 'FlightCloud', text: 'Command software. It plans missions and manages the fleet from one screen.' },
-  { href: '/systems', label: 'Platforms', text: 'Ranger, Sentinel, Stryker, Shockwave and Atlas. Each one works with the same software.' },
+  { href: '/autonomy/onboard-ai', title: 'Physical AI', text: 'Models that run on the platform. They find and follow objects in the video.' },
+  { href: '/autonomy/flightcloud', title: 'FlightCloud', text: 'Command software. It plans missions and manages the fleet from one screen.' },
+  { href: '/systems', title: 'Platforms', text: 'Ranger, Sentinel, Stryker, Shockwave and Atlas. Each one works with the same software.' },
 ];
 
 const principles = [
@@ -51,151 +50,115 @@ const milestones: { date: string; text: string }[] = [];
 
 export default function CompanyPage() {
   return (
-    <>
-      <Nav />
-      <main id="main" className="vx">
-        <Chapter
-          heading="h1"
-          media={slot('k4')}
-          time="day"
-          label="Company"
-          title="We make machines think."
-          text="We build the AI, the command software and the platforms as one system, designed and integrated in India."
-        />
+    <Scene name="company" tone="paper">
+      <Run from={0} to={B.END}>
+        <Beat a={0} b={0.75} look="wide low">
+          <h1>We make machines think.</h1>
+          <p>We build the AI, the command software and the platforms as one system, designed and integrated in India.</p>
+        </Beat>
+        <Beat a={B.BUILD + 0.1} b={B.WHOLE - 0.2}>
+          <h2>Each part has a place.</h2>
+          <p>Unmanned systems must work in the field, with the operator and with the data.</p>
+        </Beat>
+        <Beat a={B.WHOLE} b={B.END} stay>
+          <h2>One system, from the camera to the command screen.</h2>
+          <p>We make the AI, the software and the platforms together, so that each part makes the others better.</p>
+        </Beat>
+      </Run>
 
-        <section className="vx-section vx-light">
-          <div className="vx-head">
-            <div>
-              <span className="vx-label">Mission</span>
-              <h2 className="vx-h2">One system, from the camera to the command screen.</h2>
-            </div>
-            <p className="vx-text">
-              Unmanned systems must work in the field, with the operator and with the data. We make the AI, the software and the
-              platforms together, so that each part makes the others better.
-            </p>
-          </div>
-          <div className="vx-pillars">
-            {system.map((s, i) => (
-              <Link key={s.label} href={s.href}>
-                <span className="vx-label">{String(i + 1).padStart(2, '0')}</span>
-                <h3>{s.label}</h3>
-                <p className="vx-text">{s.text}</p>
-                <span className="vx-more" aria-hidden="true">→</span>
-              </Link>
-            ))}
-          </div>
-        </section>
+      <Block>
+        <Ways items={system} />
+      </Block>
 
-        <Band id="company-facility" caption="Our workshop in Ghaziabad" />
-
-        <section className="vx-section">
-          <div className="vx-head">
-            <div>
-              <span className="vx-label">Principles</span>
-              <h2 className="vx-h2">How we work.</h2>
-            </div>
-            <p className="vx-text">These four rules control our work.</p>
-          </div>
-          <ol className="vx-numbered">
-            {principles.map((p, i) => (
+      <Block tone="night">
+        <div className="vx-duo">
+          <header>
+            <h2>How we work.</h2>
+            <p>These four rules control our work.</p>
+          </header>
+          <ul className="vx-list">
+            {principles.map((p) => (
               <li key={p.title}>
-                <span className="vx-label">{String(i + 1).padStart(2, '0')}</span>
                 <h3>{p.title}</h3>
-                <p className="vx-text">{p.text}</p>
+                <p>{p.text}</p>
               </li>
             ))}
-          </ol>
-        </section>
+          </ul>
+        </div>
+      </Block>
 
-        <section className="vx-section vx-light">
-          <div className="vx-head">
-            <div>
-              <span className="vx-label">Records</span>
-              <h2 className="vx-h2">Registrations.</h2>
-            </div>
-            <p className="vx-text">
+      <Block>
+        <div className="vx-duo">
+          <header>
+            <h2>Registrations.</h2>
+            <p>
               We give the documents on request. <Link href="/partner#contact-form">Contact us.</Link>
             </p>
-          </div>
-          <dl className="vx-facts">
+          </header>
+          <dl className="vx-list">
             {registrations.map((r) => (
               <div key={r.label}>
-                <dt className="vx-label">{r.label}</dt>
+                <dt>{r.label}</dt>
                 <dd>{r.value}</dd>
               </div>
             ))}
           </dl>
-        </section>
-
-        <Band id="company-field" caption="Field testing" />
+        </div>
 
         {milestones.length > 0 && (
-          <section className="vx-section">
-            <div className="vx-head">
-              <div>
-                <span className="vx-label">History</span>
-                <h2 className="vx-h2">Milestones.</h2>
-              </div>
-            </div>
-            <ol className="vx-timeline">
+          <div className="vx-duo">
+            <header>
+              <h2>Milestones.</h2>
+            </header>
+            <dl className="vx-list">
               {milestones.map((m) => (
-                <li key={m.date}>
-                  <span className="vx-label">{m.date}</span>
-                  <p className="vx-text">{m.text}</p>
-                </li>
+                <div key={m.date}>
+                  <dt>{m.date}</dt>
+                  <dd>{m.text}</dd>
+                </div>
               ))}
-            </ol>
-          </section>
+            </dl>
+          </div>
         )}
 
         {team.length > 0 && (
-          <section className="vx-section vx-light">
-            <div className="vx-head">
-              <div>
-                <span className="vx-label">Team</span>
-                <h2 className="vx-h2">Who builds it.</h2>
-              </div>
-            </div>
-            <div className="vx-cards">
+          <div className="vx-duo">
+            <header>
+              <h2>Who builds it.</h2>
+            </header>
+            <ul className="vx-list">
               {team.map((m) => (
-                <article key={m.name}>
-                  <h3>{m.name}</h3>
-                  <span className="vx-label">{m.role}</span>
-                  {m.text && <p className="vx-text">{m.text}</p>}
-                </article>
+                <li key={m.name}>
+                  <div>
+                    <h3>{m.name}</h3>
+                    <p>{m.role}</p>
+                  </div>
+                  {m.text && <p>{m.text}</p>}
+                </li>
               ))}
-            </div>
-          </section>
+            </ul>
+          </div>
         )}
 
-        <section className="vx-section" id="careers" style={{ scrollMarginTop: 'var(--vx-nav)' }}>
-          <div className="vx-head">
-            <div>
-              <span className="vx-label">Careers</span>
-              <h2 className="vx-h2">Build with us.</h2>
+        <div className="vx-duo" id="careers">
+          <header>
+            <h2>Build with us.</h2>
+            <p>We look for engineers who like to see their work fly. Send us your work, not only your résumé.</p>
+            <div className="vx-act">
+              <a href="mailto:info@vortexsystem.org?subject=Careers" className="vx-btn">Write to us</a>
             </div>
-            <div>
-              <p className="vx-text">
-                We look for engineers who like to see their work fly. Send us your work, not only your résumé.
-              </p>
-              <div className="vx-actions">
-                <a href="mailto:info@vortexsystem.org?subject=Careers" className="vx-btn is-lime">Write to us <span aria-hidden="true">→</span></a>
-              </div>
-            </div>
-          </div>
-          <ul className="vx-chips">
+          </header>
+          <ul className="vx-list">
             {disciplines.map((d) => (
               <li key={d.title}>
                 <h3>{d.title}</h3>
-                <p className="vx-text">{d.text}</p>
+                <p>{d.text}</p>
               </li>
             ))}
           </ul>
-        </section>
-
-        <Briefing />
-      </main>
-      <Footer />
-    </>
+        </div>
+      </Block>
+      <Call title="Talk to the engineers." tone="night" />
+    </Scene>
   );
 }

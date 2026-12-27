@@ -7,13 +7,6 @@ export type Spec = { label: string; value: string; short?: string };
 export type Feature = {
   title: string;
   text: string;
-  /** Marker position on the wireframe drawing, in percent. */
-  x?: number;
-  y?: number;
-  /** A 3D label point in mm (x forward, y left, z up), for the turntable. */
-  at?: [number, number, number] | [number, number, number][];
-  /** A photo for a product without a CAD drawing. */
-  image?: string;
 };
 
 /** One crucial feature or one mode. The scroll story shows them one after the other. */
@@ -22,14 +15,8 @@ export type Point = {
   text: string;
   /** For example "Flight tested". Add it only when it is true. */
   status?: string;
-  /** A picture for the mode, in /public. */
-  image?: string;
-  /** The title of the part on the drawing that this point shows with a marker and a label. */
+  /** The part that this point shows. */
   part?: string;
-  /** Illustrative boxes (mm, vehicle frame) that the story draws on the platform for this step. */
-  add?: { min: [number, number, number]; max: [number, number, number] }[];
-  /** The frame of a layout sequence that this step shows. */
-  frame?: number;
 };
 
 export type Product = {
@@ -37,20 +24,14 @@ export type Product = {
   name: string;
   type: string;
   summary: string;
-  /** Small view for tiles when there is no photo. */
-  image: string;
   heading: string;
   intro: string;
-  /** The parts on the drawing. */
+  /** The parts of the platform. */
   features: Feature[];
   /** The crucial features. They show first in the scroll story. */
   strengths: Point[];
   /** The sensor modes or load layouts. They show after the features. */
   modes: Point[];
-  /** Aspect ratio of the three-quarter wireframe, if the product has one. */
-  drawing?: string;
-  /** A coloured drawing for a dark panel, in place of the ink wireframe. */
-  art?: string;
   specs: Spec[];
   /** Title above the table, when the values are for one version only, for example "7 inch". */
   specTitle?: string;
@@ -91,17 +72,15 @@ export const products: Product[] = [
     name: 'Ranger',
     type: 'Survey and mapping platform',
     summary: 'Survey and mapping with folding arms, two GNSS receivers and a gimbal camera.',
-    image: '/media/cad/ranger.webp',
     heading: 'Built to survey.',
     intro: 'A folding airframe for mapping and inspection work.',
-    drawing: '3000 / 2295',
     features: [
-      { title: 'Two GNSS receivers', text: 'Two receivers on short masts give the platform its position data.', x: 57.5, y: 22, at: [0, 0, 126.6] },
-      { title: 'Closed canopy', text: 'The canopy covers and protects the electronics.', x: 45, y: 27, at: [-27.8, 0, 88] },
-      { title: 'Folding arms', text: 'The arms fold down, so that the platform takes less space in transport.', x: 15, y: 35.5, at: [[72.7, -77.7, 18], [72.7, 77.7, 18], [-72.7, 77.7, 18], [-72.7, -77.7, 18]] },
-      { title: 'Gimbal camera', text: 'A gimbal below the body keeps the camera steady.', x: 59, y: 60, at: [162.7, 0, -86] },
-      { title: 'Compute module', text: 'The onboard compute module sits in the main body, under the canopy.', at: [-3, 0, 88] },
-      { title: 'Lidar mount', text: 'The lidar sits on the front of the body.', at: [129.4, 0, 68.8] },
+      { title: 'Two GNSS receivers', text: 'Two receivers on short masts give the platform its position data.' },
+      { title: 'Closed canopy', text: 'The canopy covers and protects the electronics.' },
+      { title: 'Folding arms', text: 'The arms fold down, so that the platform takes less space in transport.' },
+      { title: 'Gimbal camera', text: 'A gimbal below the body keeps the camera steady.' },
+      { title: 'Compute module', text: 'The onboard compute module sits in the main body, under the canopy.' },
+      { title: 'Lidar mount', text: 'The lidar sits on the front of the body.' },
     ],
     strengths: [
       { title: 'Stabilised camera', text: 'A gimbal below the body holds the camera steady and keeps it on the ground.', part: 'Gimbal camera' },
@@ -115,8 +94,6 @@ export const products: Product[] = [
       { title: 'Multispectral camera', text: 'Bands beyond visible light for crop, vegetation and land analysis.', part: 'Gimbal camera' },
       { title: 'Lidar', text: 'A laser scanner for 3D terrain and structure models. The platform carries two payloads at one time.', part: 'Lidar mount' },
     ],
-    // CAD reference for Ranger V1 (do not publish before approval): 757 mm motor diagonal, 18 in props,
-    // 610 x 620 x 447 mm without props. The platform is not weighed: do not publish a mass.
     specs: rows(
       rangerRows,
       {
@@ -138,18 +115,16 @@ export const products: Product[] = [
     name: 'Sentinel',
     type: 'Surveillance and ISR platform · Military and civil',
     summary: 'Surveillance and reconnaissance with a stabilised camera and onboard computing.',
-    image: '/media/cad/sentinel.webp',
     heading: 'Built to watch.',
     intro: 'A stable platform that holds its position and keeps the camera on the scene.',
-    drawing: '3000 / 1834',
     features: [
-      { title: 'Stabilised camera', text: 'A gimbal below the nose keeps the picture steady while the platform moves.', x: 60, y: 67, at: [194, 0, -65] },
-      { title: 'Raised GNSS antenna', text: 'A separate mount holds the position antenna above the body and away from interference.', x: 53, y: 32, at: [-39.4, 92, 96] },
-      { title: 'Closed computer bay', text: 'The canopy holds the flight computer and the companion computer, with air vents for cooling.', x: 51, y: 46, at: [17.2, 0, 71] },
-      { title: 'Nose compute module', text: 'The nose module holds the onboard compute module.', at: [211.3, 0, 30.5] },
-      { title: 'High-altitude propellers', text: 'High-pitch propellers rated for high altitude.', at: [[328.6, -328.6, 60.2], [328.6, 328.6, 60.2], [-328.6, 328.6, 60.2], [-328.6, -328.6, 60.2]] },
-      { title: 'Signal relay mount', text: 'A separate relay module is fixed on the top of the platform.', at: [17.9, 0, 111] },
-      { title: 'Open truss landing gear', text: 'Light legs with open sections keep the camera clear of the ground.', x: 28, y: 55, at: [207.3, -185.4, -71.1] },
+      { title: 'Stabilised camera', text: 'A gimbal below the nose keeps the picture steady while the platform moves.' },
+      { title: 'Raised GNSS antenna', text: 'A separate mount holds the position antenna above the body and away from interference.' },
+      { title: 'Closed computer bay', text: 'The canopy holds the flight computer and the companion computer, with air vents for cooling.' },
+      { title: 'Nose compute module', text: 'The nose module holds the onboard compute module.' },
+      { title: 'High-altitude propellers', text: 'High-pitch propellers rated for high altitude.' },
+      { title: 'Signal relay mount', text: 'A separate relay module is fixed on the top of the platform.' },
+      { title: 'Open truss landing gear', text: 'Light legs with open sections keep the camera clear of the ground.' },
     ],
     strengths: [
       { title: 'EO and thermal camera', text: 'One stabilised camera gives a day (EO) picture and a thermal (IR) picture.', part: 'Stabilised camera' },
@@ -160,10 +135,8 @@ export const products: Product[] = [
     modes: [
       { title: 'Day camera (EO)', text: 'Daylight surveillance with optical zoom.', part: 'Stabilised camera' },
       { title: 'Thermal and night (IR)', text: 'Surveillance in the dark and through light haze.', part: 'Stabilised camera' },
-      { title: 'Signal relay', text: 'A separate module on the top of the platform, as on Stryker, holds a radio repeater and extends the link.', status: 'Concept design', part: 'Signal relay mount', add: [{ min: [-25, -42, 71], max: [60, 42, 111] }, { min: [13.9, -4, 111], max: [21.9, 4, 221] }] },
+      { title: 'Signal relay', text: 'A separate module on the top of the platform, as on Stryker, holds a radio repeater and extends the link.', status: 'Concept design', part: 'Signal relay mount' },
     ],
-    // CAD reference (do not publish before approval): 929 mm motor diagonal, 22 in props,
-    // 749 x 749 x 281 mm without props. The platform is not weighed: do not publish a mass.
     specs: rows(
       multirotorRows,
       {
@@ -184,17 +157,15 @@ export const products: Product[] = [
     name: 'Stryker',
     type: 'FPV platform · Military and defence',
     summary: 'A compact first-person-view platform in 7, 10 and 15 inch sizes.',
-    image: '/media/cad/stryker.webp',
     heading: 'Built to be changed.',
     intro: 'The drawings show the 7 inch platform.',
-    drawing: '3000 / 2020',
     specTitle: '7 inch',
     specNote: 'The values are for the 7 inch Stryker. The 10 inch and 15 inch Strykers are custom made.',
     features: [
-      { title: 'Movable battery', text: 'The battery pack goes on the top or on the bottom of the body.', x: 50.5, y: 35 },
-      { title: 'Nose camera', text: 'The camera at the nose gives the pilot a first-person view.', x: 44, y: 58 },
-      { title: 'Rear antennas', text: 'Antennas at the rear carry the control and video links.', x: 85, y: 50 },
-      { title: 'Landing legs', text: 'Four thin legs keep the body clear of the ground.', x: 20, y: 61 },
+      { title: 'Movable battery', text: 'The battery pack goes on the top or on the bottom of the body.' },
+      { title: 'Nose camera', text: 'The camera at the nose gives the pilot a first-person view.' },
+      { title: 'Rear antennas', text: 'Antennas at the rear carry the control and video links.' },
+      { title: 'Landing legs', text: 'Four thin legs keep the body clear of the ground.' },
     ],
     strengths: [
       { title: '7, 10 and 15 inch', text: 'One design in three sizes. Select the size for the range and the load.' },
@@ -204,12 +175,10 @@ export const products: Product[] = [
       { title: 'Mission without satellites', text: 'The platform completes its mission and returns to home when satellite navigation is denied.', status: 'Flight tested' },
     ],
     modes: [
-      { title: 'Standard', text: 'The battery is on top of the body.', image: '/media/cad/stryker-ink.webp', frame: 0 },
-      { title: 'Battery below', text: 'The battery slides out of its sled and moves below the body. The top is clear.', image: '/media/cad/stryker-cfg-b-ink.webp', frame: 8 },
-      { title: 'Signal repeater', text: 'The battery is below. A repeater module on top extends the radio link.', status: 'Concept design', image: '/media/cad/stryker-cfg-c-ink.webp', frame: 12 },
+      { title: 'Standard', text: 'The battery is on top of the body.' },
+      { title: 'Battery below', text: 'The battery slides out of its sled and moves below the body. The top is clear.' },
+      { title: 'Signal repeater', text: 'The battery is below. A repeater module on top extends the radio link.', status: 'Concept design' },
     ],
-    // CAD reference for the 7 inch size (do not publish before approval): 294 mm motor diagonal,
-    // 266 x 314 x 156 mm without props. The mass is not available.
     specs: rows(
       multirotorRows,
       {
@@ -230,15 +199,13 @@ export const products: Product[] = [
     name: 'Shockwave',
     type: 'VTOL fixed-wing platform · Defence surveillance',
     summary: 'Vertical take-off and wing-borne cruise for long distance surveillance and monitoring.',
-    image: '/media/cad/shockwave.webp',
     heading: 'Built for distance.',
     intro: 'No runway is necessary. The platform lifts like a multirotor and cruises on its wing.',
-    drawing: '3000 / 1257',
     features: [
-      { title: 'Long straight wing', text: 'The wing carries the platform in level flight, which uses less power than hover.', x: 15, y: 85 },
-      { title: 'Four lift rotors', text: 'Rotors on two booms lift and land the platform vertically.', x: 73, y: 58 },
-      { title: 'Rear propeller', text: 'A pusher propeller drives the cruise and keeps the nose clear for sensors.', x: 33, y: 34 },
-      { title: 'V-shaped tail', text: 'Two tail surfaces control the pitch and the direction.', x: 42, y: 22 },
+      { title: 'Long straight wing', text: 'The wing carries the platform in level flight, which uses less power than hover.' },
+      { title: 'Four lift rotors', text: 'Rotors on two booms lift and land the platform vertically.' },
+      { title: 'Rear propeller', text: 'A pusher propeller drives the cruise and keeps the nose clear for sensors.' },
+      { title: 'V-shaped tail', text: 'Two tail surfaces control the pitch and the direction.' },
     ],
     strengths: [
       { title: 'No runway', text: 'The platform takes off and lands vertically from a small area.', part: 'Four lift rotors' },
@@ -250,8 +217,6 @@ export const products: Product[] = [
       { title: 'Day camera (EO)', text: 'Daylight surveillance over long distances.' },
       { title: 'Thermal and night (IR)', text: 'Surveillance at night and heat detection.' },
     ],
-    // CAD reference (do not publish before approval): 2200 mm wingspan, 1061 mm length, 361 mm height,
-    // 4 x 16 in lift props. 8.5 kg is a design value, not a weighed mass: do not publish it.
     specs: rows(
       ['Endurance', 'Cruise speed', 'Payload capacity', 'Wingspan', 'Max take-off weight', 'Link range', 'Service ceiling', 'Operating temperature', 'Ingress protection', TRL],
       {
@@ -274,16 +239,13 @@ export const products: Product[] = [
     name: 'Atlas',
     type: 'Logistics, delivery and supply drop platform',
     summary: 'Carries and delivers cargo, and drops supply loads where roads do not reach.',
-    image: '/systems/atlas/atlas_solo_2.png',
     heading: 'Built to carry.',
     intro: 'Six rotors and a flat load plate for logistics and disaster relief.',
-    drawing: '2576 / 1438',
-    art: '/media/cad/atlas-color.webp',
     features: [
-      { title: 'Six rotors', text: 'Six arms divide the load and give a stable hover.', x: 80, y: 40 },
-      { title: 'Faceted dome', text: 'The dome covers and protects the flight electronics.', x: 49, y: 30 },
-      { title: 'Load plate', text: 'A flat plate below the body takes cargo and equipment.', x: 55, y: 59 },
-      { title: 'Tall landing gear', text: 'Long legs keep the load clear of rough ground.', x: 62, y: 78 },
+      { title: 'Six rotors', text: 'Six arms divide the load and give a stable hover.' },
+      { title: 'Faceted dome', text: 'The dome covers and protects the flight electronics.' },
+      { title: 'Load plate', text: 'A flat plate below the body takes cargo and equipment.' },
+      { title: 'Tall landing gear', text: 'Long legs keep the load clear of rough ground.' },
     ],
     strengths: [
       { title: 'Heavy lift', text: 'A flat plate takes large cargo loads.', part: 'Load plate' },

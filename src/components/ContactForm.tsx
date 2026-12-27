@@ -3,7 +3,7 @@
 import { animate } from 'motion';
 import { AnimatePresence, motion } from 'motion/react';
 import { useSearchParams } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 type Status = 'idle' | 'submitting' | 'success' | 'error';
 
@@ -27,6 +27,12 @@ export default function ContactForm() {
   const [need, setNeed] = useState(wantedNeed);
   const [sentTo, setSentTo] = useState('');
   const inFlight = useRef(false);
+
+  // The form was tall, and the message is short: put the message in the window.
+  const showSent = useCallback((el: HTMLDivElement | null) => {
+    el?.scrollIntoView({ block: 'center' });
+    el?.focus({ preventScroll: true });
+  }, []);
 
   const check = (data: FormData): Errors => {
     const found: Errors = {};
@@ -88,13 +94,14 @@ export default function ContactForm() {
 
   if (status === 'success') {
     return (
-      <motion.div className="vx-sent" role="status" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 24 }}>
-        <span className="vx-label">Request received</span>
+      <motion.div className="vx-sent" role="status" tabIndex={-1} ref={showSent} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
         <h3>Thank you.</h3>
-        <p className="vx-text">
+        <p>
           We read your {need.toLowerCase()} request and reply to <strong>{sentTo}</strong>.
         </p>
-        <button type="button" className="vx-btn" onClick={() => setStatus('idle')}>Send another request</button>
+        <button type="button" className="vx-btn line" onClick={() => setStatus('idle')}>
+          Send another request
+        </button>
       </motion.div>
     );
   }
@@ -124,21 +131,20 @@ export default function ContactForm() {
   );
 
   return (
-    <form className="vx-formcard" onSubmit={handleSubmit} noValidate aria-busy={busy}>
+    <form className="vx-form" onSubmit={handleSubmit} noValidate aria-busy={busy}>
       <fieldset className="vx-choice" disabled={busy}>
-        <legend className="vx-fieldlabel">I need</legend>
+        <legend>I need</legend>
         <div>
           {needs.map((n) => (
-            <motion.label key={n} animate={{ color: need === n ? '#e9ebe3' : '#121613' }} transition={{ duration: 0.25 }} whileTap={{ scale: 0.96 }}>
-              {need === n && <motion.span layoutId="need-pill" className="vx-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+            <label key={n}>
               <input type="radio" name="need" value={n} checked={need === n} onChange={() => setNeed(n)} />
-              <span>{n}</span>
-            </motion.label>
+              {n}
+            </label>
           ))}
         </div>
       </fieldset>
 
-      <div className="vx-formrow">
+      <div className="pair">
         <div className="vx-field">
           <label htmlFor="cf-first">First name</label>
           <input id="cf-first" name="firstName" type="text" autoComplete="given-name" {...field('firstName')} />
@@ -151,7 +157,7 @@ export default function ContactForm() {
         </div>
       </div>
 
-      <div className="vx-formrow">
+      <div className="pair">
         <div className="vx-field">
           <label htmlFor="cf-email">Email address</label>
           <input id="cf-email" name="email" type="email" autoComplete="email" placeholder="name@organisation.in" {...field('email')} />
@@ -164,7 +170,7 @@ export default function ContactForm() {
         </div>
       </div>
 
-      <div className="vx-formrow">
+      <div className="pair">
         <div className="vx-field">
           <label htmlFor="cf-type">Type of enquiry</label>
           <select id="cf-type" name="inquiryType" defaultValue={wantedType} key={wantedType} {...field('inquiryType')}>
@@ -200,9 +206,9 @@ export default function ContactForm() {
         </motion.p>
       )}
 
-      <div className="vx-formfoot">
-        <button type="submit" className="vx-btn is-ink" disabled={busy}>
-          {busy ? 'Sending…' : `Send ${need === 'Other' ? 'request' : need.toLowerCase() + ' request'}`} <span aria-hidden="true">→</span>
+      <div className="vx-send">
+        <button type="submit" className="vx-btn" disabled={busy}>
+          {busy ? 'Sending…' : `Send ${need === 'Other' ? 'request' : need.toLowerCase() + ' request'}`}
         </button>
         <p>Send public information only. Do not send classified data in this form.</p>
       </div>

@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Barlow_Condensed, Barlow, Geist, Geist_Mono, IBM_Plex_Mono } from 'next/font/google';
+import { Archivo, Barlow, Barlow_Condensed, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
-import './vx.css';
-import MotionEffects from '@/components/motion/MotionEffects';
-import PageTransition from '@/components/site/PageTransition';
+import './site.css';
+import Footer from '@/components/Footer';
+import Nav from '@/components/Nav';
+import Stage from '@/components/stage/Stage';
+import { stageCheck } from '@/components/stage/engine';
 
-const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
-const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', display: 'swap' });
+// The website uses Archivo with its width axis. The booth AR pages use the other three.
+const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo', display: 'swap' });
 
 const barlow = Barlow({
   subsets: ['latin'],
@@ -52,7 +54,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0B0D0C',
+  themeColor: '#0b0f0e',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -74,14 +76,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${geist.variable} ${geistMono.variable} ${barlow.variable} ${barlowCondensed.variable} ${plexMono.variable}`}
+      className={`${archivo.variable} ${barlow.variable} ${barlowCondensed.variable} ${plexMono.variable}`}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
     >
       <body>
+        <script dangerouslySetInnerHTML={{ __html: stageCheck }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organisation) }} />
         <a href="#main" className="skip-link">Skip to content</a>
+        <Stage />
+        <Nav />
         {children}
-        <MotionEffects />
-        <PageTransition />
+        <Footer />
       </body>
     </html>
   );

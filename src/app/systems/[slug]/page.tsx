@@ -1,17 +1,14 @@
-/* eslint-disable @next/next/no-img-element */
-import { existsSync, readdirSync } from 'node:fs';
-import path from 'node:path';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import Nav from '@/components/Nav';
-import Footer from '@/components/Footer';
-import Briefing from '@/components/site/Briefing';
-import Chapter from '@/components/site/Chapter';
-import ProductStory, { type Step } from '@/components/site/ProductStory';
+import Call from '@/components/site/Call';
+import { Beat, Block, Rail, Run } from '@/components/stage/Run';
+import Scene from '@/components/stage/Scene';
+import { keyNumbers, product, products, shared, type Point, type Product } from '@/content/products';
 import { requestHref, requests } from '@/content/requests';
-import { keyNumbers, product, products, shared, type Product } from '@/content/products';
-import { slot, turn } from '@/lib/media';
+import { storyFor } from '@/content/story';
+import { PLATFORM as B } from '@/stage/beats';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -23,109 +20,128 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return p ? { title: `${p.name} · ${p.type}`, description: p.summary } : {};
 }
 
-const fileExists = (url: string) => existsSync(path.join(process.cwd(), 'public', url));
+const modeTitle: Record<string, string> = { stryker: 'Three layouts.', atlas: 'Three kinds of load.' };
 
-// One wireframe and one real-look picture for the story. A missing file is not used.
-function stillFor(p: Product) {
-  const real = p.art ?? `/media/cad/${p.slug}.webp`;
-  return { wire: `/media/cad/${p.slug}-lines.webp`, real: fileExists(real) ? real : undefined };
+/** A value such as "50 min": the unit is smaller than the number. */
+function Value({ text }: { text: string }) {
+  const m = text.match(/^(.*\d) (min|kg|km|m)$/);
+  return m ? <>{m[1]} <small>{m[2]}</small></> : text;
 }
 
-function stepsFor(p: Product): Step[] {
-  return [
-    ...p.strengths.map((s) => ({ act: 'Features', ...s })),
-    ...p.modes.map((m) => ({ act: p.slug === 'atlas' ? 'Loads' : p.slug === 'stryker' ? 'Layouts' : 'Modes', ...m, image: m.image && fileExists(m.image) ? m.image : undefined })),
-  ];
-}
-
-// Frames of a layout change, if the CAD session made them: public/media/layout/<slug>/00.webp, 01.webp ...
-function sequenceFor(slug: string): string[] {
-  const dir = path.join(process.cwd(), 'public', 'media', 'layout', slug);
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir).filter((f) => f.endsWith('.webp')).sort().map((f) => `/media/layout/${slug}/${f}`);
-}
-
-// The numbers in the scroll story. Stryker shows its three sizes.
-function numbersFor(p: Product) {
-  // The values of a platform with size columns are for the first size.
-  const size = p.specTitle ? ` · ${p.specTitle}` : '';
-  return keyNumbers.flatMap((label) => p.specs.filter((s) => s.label === label && s.value)).map((s) => ({ label: `${s.label}${size}`, value: s.short ?? s.value }));
-}
-
-export default async function ProductPage({ params }: Params) {
-  const p = product((await params).slug);
-  if (!p) notFound();
-  const index = products.indexOf(p);
-  const previous = products[(index + products.length - 1) % products.length];
-  const next = products[(index + 1) % products.length];
-
+function Specifications({ p }: { p: Product }) {
+  const rows = p.specs.filter((s) => s.value);
+  const big = keyNumbers.flatMap((label) => rows.filter((s) => s.label === label));
+  const rest = rows.filter((s) => !(keyNumbers.includes(s.label) && (s.short ?? s.value) === s.value));
   return (
     <>
-      <Nav />
-      <main id="main" className="vx">
-        <Chapter studio={p.slug !== 'atlas'} also={slot(`${p.slug}-hero-b`).poster} heading="h1" media={slot(`${p.slug}-hero`)} time="day" craft={p.image} label={p.type} title={p.name} text={p.summary}>
-          <div className="vx-actions">
-            <Link href={requestHref('demo', p.name)} className="vx-btn is-lime">{requests.demo.label} <span aria-hidden="true">→</span></Link>
-            <a href="#specifications" className="vx-btn">Specifications <span aria-hidden="true">↓</span></a>
+      <h2>{p.specTitle ? `${p.name}, ${p.specTitle}` : p.name}</h2>
+      <dl className="vx-big">
+        {big.map((s) => (
+          <div key={s.label}>
+            <dt>{s.label}</dt>
+            <dd><Value text={s.short ?? s.value} /></dd>
           </div>
-        </Chapter>
-
-        <ProductStory name={p.name} ratio={p.drawing ?? '3 / 2'} parts={p.features} steps={stepsFor(p)} numbers={numbersFor(p)} still={stillFor(p)} turn={turn(p.slug)} sequence={sequenceFor(p.slug)} />
-
-        <div className="vx-light">
-          <section className="vx-section" id="specifications" style={{ scrollMarginTop: 'var(--vx-nav)' }}>
-            <div className="vx-head">
-              <div>
-                <span className="vx-label">Data</span>
-                <h2 className="vx-h2">Specifications.</h2>
-              </div>
-            </div>
-            <div className="vx-sheet">
-              {p.drawing && (
-                <figure className={p.art ? 'vx-drawing is-dark' : 'vx-drawing'} style={{ aspectRatio: p.drawing }}>
-                  <img src={p.art ?? `/media/cad/${p.slug}-ink.webp`} alt={`${p.name} wireframe drawing`} loading="lazy" />
-                </figure>
-              )}
-              <div>
-                {p.specTitle && <span className="vx-label vx-sheet-title">{p.specTitle}</span>}
-                <table className="vx-table">
-                  <tbody>
-                    {p.specs.filter((s) => s.value).map((s) => (
-                      <tr key={s.label}>
-                        <th scope="row">{s.label}</th>
-                        <td>{s.value}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {p.specNote && (
-                  <p className="vx-text vx-sheet-note">
-                    {p.specNote} <Link href="/partner#contact-form">Contact us for the specifications.</Link>
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="vx-shared">
-              <span className="vx-label">On every platform</span>
-              <ul>
-                {shared.map((s) => (
-                  <li key={s.title}>
-                    <strong>{s.title}</strong>
-                    <span className="vx-text">{s.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <nav className="vx-pager" aria-label="Other platforms">
-              <Link href={`/systems/${previous.slug}`} className="vx-btn"><span aria-hidden="true">←</span> {previous.name}</Link>
-              <Link href={`/systems/${next.slug}`} className="vx-btn">{next.name} <span aria-hidden="true">→</span></Link>
-            </nav>
-          </section>
-        </div>
-
-        <Briefing kind="demo" platform={p.name} title={`Evaluate ${p.name}.`} />
-      </main>
-      <Footer />
+        ))}
+      </dl>
+      <dl className="vx-rows">
+        {rest.map((s) => (
+          <div key={s.label}>
+            <dt>{s.label}</dt>
+            <dd>{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {p.specNote && <p className="note">{p.specNote}</p>}
     </>
+  );
+}
+
+function List({ items }: { items: Point[] }) {
+  return (
+    <ul className="vx-list">
+      {items.map((s) => (
+        <li key={s.title}>
+          <div>
+            <h3>{s.title}</h3>
+            {s.status && <span className="vx-tag">{s.status}</span>}
+          </div>
+          <p>{s.text}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default async function PlatformPage({ params }: Params) {
+  const p = product((await params).slug);
+  if (!p) notFound();
+  const next = products[(products.indexOf(p) + 1) % products.length];
+  const rail = <Rail label="Platforms" items={products.map((q) => ({ name: q.name, href: `/systems/${q.slug}`, p: q === p ? 0 : 99, q: q === p ? B.END : 100, current: q === p }))} />;
+
+  return (
+    <Scene name={p.slug} tone="paper" next={next.slug}>
+      <Run from={0} to={B.NEXT - 0.15} marks={[['specifications', B.SPEC + 0.4]]} rail={rail}>
+        <Beat a={0} b={0.8} look="bar">
+          <div>
+            <h1 className="only-flat">{p.name}</h1>
+            <p className="lede">{p.summary}</p>
+          </div>
+          <Image className="flat-art" src={`/media/site/${p.slug}.webp`} alt="" width={860} height={560} />
+          <div className="vx-act">
+            <Link href={requestHref('demo', p.name)} className="vx-btn">{requests.demo.label}</Link>
+            <a href="#specifications" className="vx-btn line">Specifications</a>
+          </div>
+        </Beat>
+        <Beat a={1.0} b={2.0}>
+          <h2>{p.heading}</h2>
+          <p>{p.intro}</p>
+        </Beat>
+        {storyFor(p.slug).map((s) => (
+          <Beat key={s.a} a={s.a} b={s.b}>
+            <h2>{s.title}</h2>
+            <p>{s.text}</p>
+            {s.status && <span className="vx-tag">{s.status}</span>}
+          </Beat>
+        ))}
+        <Beat a={B.SPEC + 0.15} b={B.NEXT} stay look="spec">
+          <Specifications p={p} />
+        </Beat>
+      </Run>
+
+      <Block>
+        <div className="vx-duo">
+          <header>
+            <h2>What it does.</h2>
+            <p>{p.type}</p>
+          </header>
+          <List items={p.strengths} />
+        </div>
+        <div className="vx-duo">
+          <header>
+            <h2>{modeTitle[p.slug] ?? 'What it carries.'}</h2>
+          </header>
+          <List items={p.modes} />
+        </div>
+      </Block>
+      <Block tone="night">
+        <div className="vx-duo">
+          <header>
+            <h2>On every platform.</h2>
+          </header>
+          <List items={shared} />
+        </div>
+      </Block>
+      <Call kind="demo" platform={p.name} title={`Evaluate ${p.name}.`} />
+
+      <Run from={B.NEXT - 0.15} to={B.END}>
+        <Beat a={B.NEXT + 0.35} b={B.END} stay look="bar">
+          <p className="lede">{next.summary}</p>
+          <div className="vx-act">
+            <Link href={`/systems/${next.slug}`} className="vx-btn" data-next="">Continue to {next.name}</Link>
+            <Link href="/systems" className="vx-btn line">All platforms</Link>
+          </div>
+        </Beat>
+      </Run>
+    </Scene>
   );
 }

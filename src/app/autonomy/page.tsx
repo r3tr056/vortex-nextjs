@@ -1,76 +1,81 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
-import Nav from '@/components/Nav';
-import Footer from '@/components/Footer';
-import Briefing from '@/components/site/Briefing';
-import Chapter from '@/components/site/Chapter';
-import { slot } from '@/lib/media';
+import Call from '@/components/site/Call';
+import Ways from '@/components/site/Ways';
+import { Beat, Block, Rail, Run } from '@/components/stage/Run';
+import Scene from '@/components/stage/Scene';
+import { AUTONOMY as B } from '@/stage/beats';
 
 export const metadata: Metadata = {
   title: 'Autonomy',
   description: 'Onboard AI, FlightCloud command software, flight control and radio from Vortex Autonomous Systems.',
 };
 
-const software = [
-  { href: '/autonomy/onboard-ai', image: 'auto-ai', status: 'In integration', title: 'Physical AI', text: 'Models on the platform find and follow objects in the video.' },
-  { href: '/autonomy/flightcloud', image: 'auto-flightcloud', status: 'In development', title: 'FlightCloud', text: 'Command software to plan missions and manage the fleet.' },
-];
-
 const systems = [
   { status: 'In service', title: 'Flight control', text: 'Our flight control software has an open-source base and our own changes. It holds the platform stable, flies planned routes and records each flight.' },
   { status: 'In design', title: 'Mesh radio', text: 'A radio network that links platforms and ground stations, so that data can pass through more than one point.' },
   { status: 'In design', title: 'Antenna tracker', text: 'A ground antenna on a tripod that follows the platform and keeps the link strong at long distances.' },
 ];
+const parts = [
+  { name: 'On the platform', href: '#platform', p: 0, q: B.MESH - 0.2 },
+  { name: 'Between the platforms', href: '#between', p: B.MESH - 0.2, q: B.GROUND - 0.2 },
+  { name: 'On the ground', href: '#ground', p: B.GROUND - 0.2, q: B.END + 1 },
+];
 
 export default function AutonomyPage() {
   return (
-    <>
-      <Nav />
-      <main id="main" className="vx">
-        <Chapter heading="h1" media={slot('k8')} time="night" label="Autonomy" title="One mind for the fleet." text="Software on the platform and software on the ground, built to work together." />
-
-        <section className="vx-section">
-          <div className="vx-split">
-            {software.map((s) => {
-              const photo = slot(s.image).poster;
-              return (
-                <Link key={s.href} href={s.href} className="vx-panel">
-                  <figure>
-                    {photo && <Image src={photo} alt="" fill sizes="(max-width: 980px) 100vw, 50vw" />}
-                    <figcaption>Illustration</figcaption>
-                  </figure>
-                  <span className="vx-label">{s.status}</span>
-                  <h2 className="vx-h3" style={{ marginBottom: 12 }}>{s.title} →</h2>
-                  <p className="vx-text">{s.text}</p>
-                </Link>
-              );
-            })}
+    <Scene name="autonomy" tone="night">
+      <Run from={0} to={B.END} marks={[['platform', B.BOARD + 0.4], ['between', B.MESH + 0.5], ['ground', B.GROUND + 0.4]]} rail={<Rail label="Parts of this page" items={parts} />}>
+        <Beat a={0} b={0.75} look="wide">
+          <h1>One mind for the fleet.</h1>
+          <p>Software on the platform and software on the ground, built to work together.</p>
+        </Beat>
+        <Beat a={B.BOARD} b={B.MESH - 0.2}>
+          <h2>It thinks on the platform.</h2>
+          <p>The computer and the camera work together in the nose. The models find and follow objects, also without a network.</p>
+          <div className="vx-act">
+            <Link href="/autonomy/onboard-ai" className="vx-btn">See Physical AI</Link>
           </div>
-        </section>
-
-        <section className="vx-section vx-light">
-          <div className="vx-head">
-            <div>
-              <span className="vx-label">Electronics and control</span>
-              <h2 className="vx-h2">Below the software.</h2>
-            </div>
-            <p className="vx-text">The status shows how far each part is.</p>
+        </Beat>
+        <Beat a={B.MESH + 0.1} b={B.GROUND - 0.15}>
+          <h2>It talks across the group.</h2>
+          <p>{systems[1].text}</p>
+          <span className="vx-tag">In design</span>
+        </Beat>
+        <Beat a={B.GROUND + 0.1} b={B.END} stay>
+          <h2>It reports to one screen.</h2>
+          <p>FlightCloud plans the missions, shows live telemetry and manages the fleet.</p>
+          <div className="vx-act">
+            <Link href="/autonomy/flightcloud" className="vx-btn">See FlightCloud</Link>
           </div>
-          <div className="vx-cards">
+        </Beat>
+      </Run>
+      <Block>
+        <Ways
+          items={[
+            { href: '/autonomy/onboard-ai', title: 'Physical AI', text: 'Models on the platform find and follow objects in the video.', status: 'in integration' },
+            { href: '/autonomy/flightcloud', title: 'FlightCloud', text: 'Command software to plan missions and manage the fleet.', status: 'in development' },
+          ]}
+        />
+        <div className="vx-duo" style={{ marginTop: 'clamp(80px, 10vw, 160px)' }}>
+          <header>
+            <h2>Below the software.</h2>
+            <p>The status shows how far each part is.</p>
+          </header>
+          <ul className="vx-list">
             {systems.map((s) => (
-              <article key={s.title}>
-                <span className="vx-label">{s.status}</span>
-                <h3>{s.title}</h3>
-                <p className="vx-text">{s.text}</p>
-              </article>
+              <li key={s.title}>
+                <div>
+                  <h3>{s.title}</h3>
+                  <span className="vx-tag">{s.status}</span>
+                </div>
+                <p>{s.text}</p>
+              </li>
             ))}
-          </div>
-        </section>
-
-        <Briefing kind="paper" title="Read the white paper." />
-      </main>
-      <Footer />
-    </>
+          </ul>
+        </div>
+      </Block>
+      <Call kind="paper" title="Read the white paper." tone="night" />
+    </Scene>
   );
 }

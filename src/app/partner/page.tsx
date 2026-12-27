@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import Nav from '@/components/Nav';
-import Footer from '@/components/Footer';
 import ContactForm from '@/components/ContactForm';
-import Chapter from '@/components/site/Chapter';
+import { Beat, Block, Run } from '@/components/stage/Run';
+import Scene from '@/components/stage/Scene';
 import { requestHref } from '@/content/requests';
-import { slot } from '@/lib/media';
+import { PARTNER as B } from '@/stage/beats';
 
 export const metadata: Metadata = {
   title: 'Partners and investors',
@@ -62,126 +61,125 @@ const next = [
 
 export default function PartnerPage() {
   return (
-    <>
-      <Nav />
-      <main id="main" className="vx">
-        <Chapter
-          heading="h1"
-          media={slot('k6')}
-          time="night"
-          label="Partners and investors"
-          title="Build the system with us."
-          text="Customers, technology partners and investors: one team answers you."
-        />
-
-        <section className="vx-section vx-light">
-          <div className="vx-head">
-            <div>
-              <span className="vx-label">Who we work with</span>
-              <h2 className="vx-h2">Three ways to work with us.</h2>
-            </div>
-            <p className="vx-text">Select the one that fits you. We answer all three from the same team.</p>
+    <Scene name="partner" tone="paper">
+      <Run from={0} to={B.END}>
+        <Beat a={0} b={0.75} look="half">
+          <h1>Build the system with us.</h1>
+          <p>Customers, technology partners and investors: one team answers you.</p>
+          <div className="vx-act">
+            <a href="#contact-form" className="vx-btn">Contact us</a>
           </div>
-          <div className="vx-audiences">
+        </Beat>
+        <Beat a={B.MEET + 0.1} b={B.END} stay>
+          <h2>Three groups. One formation.</h2>
+          <p>Come from your own direction. We fly the last part together.</p>
+        </Beat>
+      </Run>
+
+      <Block>
+        <div className="vx-duo">
+          <header>
+            <h2>Three ways to work with us.</h2>
+            <p>Select the one that fits you. We answer all three from the same team.</p>
+          </header>
+          <ul className="vx-list">
             {audiences.map((a) => (
-              <article key={a.label}>
-                <span className="vx-label">{a.label}</span>
-                <h3>{a.title}</h3>
-                <p className="vx-text">{a.text}</p>
-                <Link href={a.action.href} className="vx-btn">{a.action.label} <span aria-hidden="true">→</span></Link>
-              </article>
+              <li key={a.label}>
+                <h3>{a.label}</h3>
+                <div>
+                  <p><strong>{a.title}.</strong> {a.text}</p>
+                  <div className="vx-act">
+                    <Link href={a.action.href} className="vx-btn line">{a.action.label}</Link>
+                  </div>
+                </div>
+              </li>
             ))}
-          </div>
-        </section>
-
-        <section className="vx-section" id="partners" style={{ scrollMarginTop: 'var(--vx-nav)' }}>
-          <div className="vx-head">
-            <div>
-              <span className="vx-label">Technology partners</span>
-              <h2 className="vx-h2">Partner types.</h2>
-            </div>
-            <p className="vx-text">Tell us what you make and what you need.</p>
-          </div>
-          <ol className="vx-numbered">
-            {partners.map((p, i) => (
+          </ul>
+        </div>
+        <div className="vx-duo" id="partners">
+          <header>
+            <h2>Technology partners.</h2>
+            <p>Tell us what you make and what you need.</p>
+          </header>
+          <ul className="vx-list">
+            {partners.map((p) => (
               <li key={p.title}>
-                <span className="vx-label">{String(i + 1).padStart(2, '0')}</span>
                 <h3>{p.title}</h3>
-                <p className="vx-text">{p.text}</p>
+                <p>{p.text}</p>
               </li>
             ))}
-          </ol>
-        </section>
+          </ul>
+        </div>
+      </Block>
 
-        <section className="vx-section vx-light" id="investors" style={{ scrollMarginTop: 'var(--vx-nav)' }}>
-          <div className="vx-head" style={{ marginBottom: 0 }}>
-            <div>
-              <span className="vx-label">Investors</span>
-              <h2 className="vx-h2">One system, one company.</h2>
-            </div>
-            <div>
-              <p className="vx-text">
-                We develop Physical AI, command software and platforms together, so that each one makes the others better.
-                If you invest in this field, write to us.
-              </p>
-              <div className="vx-actions">
-                <Link href="/partner?type=investment#contact-form" className="vx-btn is-ink">Contact us <span aria-hidden="true">→</span></Link>
-              </div>
-            </div>
+      <Block tone="night" id="investors">
+        <div className="vx-call">
+          <div>
+            <h2>One system, one company.</h2>
+            <p>We develop Physical AI, command software and platforms together. If you invest in this field, write to us.</p>
           </div>
-        </section>
+          <div className="vx-act">
+            <Link href="/partner?type=investment#contact-form" className="vx-btn">Contact us</Link>
+          </div>
+        </div>
+      </Block>
 
-        <section className="vx-section" id="procurement" style={{ scrollMarginTop: 'var(--vx-nav)' }}>
-          <div className="vx-head">
-            <div>
-              <span className="vx-label">Procurement</span>
-              <h2 className="vx-h2">How to buy.</h2>
-            </div>
-            <p className="vx-text">We help you to select the correct route.</p>
-          </div>
-          <div className="vx-cards">
+      <Block id="procurement">
+        <div className="vx-duo">
+          <header>
+            <h2>How to buy.</h2>
+            <p>We help you to select the correct route.</p>
+          </header>
+          <ul className="vx-list">
             {routes.map((r) => (
-              <article key={r.title}>
+              <li key={r.title}>
                 <h3>{r.title}</h3>
-                <p className="vx-text">{r.text}</p>
-              </article>
-            ))}
-          </div>
-          <ol className="vx-steps">
-            {steps.map((s, i) => (
-              <li key={s.title}>
-                <span className="vx-label">Step {i + 1}</span>
-                <h3>{s.title}</h3>
-                <p className="vx-text">{s.text}</p>
+                <p>{r.text}</p>
               </li>
             ))}
-          </ol>
-        </section>
+          </ul>
+        </div>
+        <ol className="vx-steps">
+          {steps.map((s) => (
+            <li key={s.title}>
+              <h3>{s.title}</h3>
+              <p>{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </Block>
 
-        <section className="vx-section vx-light" id="contact-form" style={{ scrollMarginTop: 'var(--vx-nav)' }}>
-          <div className="vx-contact">
-            <div className="vx-contact-side">
-              <span className="vx-label">Contact</span>
-              <h2 className="vx-h2">Contact us.</h2>
-              <p className="vx-text">Fill in the form. Or write to <a href="mailto:info@vortexsystem.org">info@vortexsystem.org</a>.</p>
+      <Block id="contact-form">
+        <div className="vx-duo">
+          <header className="vx-side">
+            <div>
+              <h2>Contact us.</h2>
+              <p>
+                Fill in the form. Or write to <a href="mailto:info@vortexsystem.org">info@vortexsystem.org</a>.
+              </p>
+            </div>
+            <div>
               <h3>What happens next</h3>
               <ol>
                 {next.map((n) => (
-                  <li key={n} className="vx-text">{n}</li>
+                  <li key={n}>{n}</li>
                 ))}
               </ol>
+            </div>
+            <div>
               <h3>Where we are</h3>
-              <p className="vx-text">Vortex Autonomous Systems Pvt. Ltd.<br />Ghaziabad, Uttar Pradesh, India</p>
+              <p>
+                Vortex Autonomous Systems Pvt. Ltd.
+                <br />
+                Ghaziabad, Uttar Pradesh, India
+              </p>
             </div>
-            <div className="vx-contact-form">
-              <Suspense fallback={null}>
-                <ContactForm />
-              </Suspense>
-            </div>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </>
+          </header>
+          <Suspense fallback={null}>
+            <ContactForm />
+          </Suspense>
+        </div>
+      </Block>
+    </Scene>
   );
 }

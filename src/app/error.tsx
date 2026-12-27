@@ -2,22 +2,26 @@
 
 import Link from 'next/link';
 import { useEffect } from 'react';
+import { Block } from '@/components/stage/Run';
 
-// Shown when a page fails to render. The visitor can try again or go home.
+// Shown when a page does not load. The visitor can try again or go home.
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
 
   return (
-    <main id="main" className="vx" style={{ minHeight: '100vh', display: 'grid', alignContent: 'center', padding: 'var(--vx-pad)' }}>
-      <span className="vx-label">Error</span>
-      <h1 className="vx-h1" style={{ margin: '18px 0' }}>Something went wrong.</h1>
-      <p className="vx-text">The page did not load. Try again. If the error stays, write to info@vortexsystem.org.</p>
-      <div className="vx-actions">
-        <button type="button" className="vx-btn is-lime" onClick={reset}>Try again <span aria-hidden="true">→</span></button>
-        <Link href="/" className="vx-btn">Home <span aria-hidden="true">→</span></Link>
-      </div>
+    <main id="main" className="vx" data-tone="paper">
+      <Block>
+        <div style={{ minHeight: '60vh', display: 'grid', alignContent: 'end' }}>
+          <h1>The page did not load.</h1>
+          <p style={{ marginTop: 20 }}>Try again. If the error stays, write to info@vortexsystem.org.</p>
+          <div className="vx-act">
+            <button type="button" className="vx-btn" onClick={reset}>Try again</button>
+            <Link href="/" className="vx-btn line">Home</Link>
+          </div>
+        </div>
+      </Block>
     </main>
   );
 }

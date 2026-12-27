@@ -1,22 +1,20 @@
 import Link from 'next/link';
-import Nav from '@/components/Nav';
-import Footer from '@/components/Footer';
+import { Beat, Run } from '@/components/stage/Run';
+import Scene from '@/components/stage/Scene';
 
 export default function NotFound() {
   return (
-    <>
-      <Nav />
-      <main id="main" className="vx" style={{ paddingTop: 'var(--vx-nav)' }}>
-        <section className="vx-section" style={{ minHeight: '60vh' }}>
-          <span className="vx-label">Error 404</span>
-          <h1 className="vx-h1" style={{ margin: '18px 0' }}>No page here.</h1>
-          <div className="vx-actions">
-            <Link href="/" className="vx-btn is-lime">Home <span aria-hidden="true">→</span></Link>
-            <Link href="/systems" className="vx-btn">Platforms <span aria-hidden="true">→</span></Link>
+    <Scene name="lost" tone="paper">
+      <Run from={0} to={0.01}>
+        <Beat a={0} b={1} stay look="wide">
+          <h1>No page here.</h1>
+          <p>The address is wrong, or the page moved. The dots look for a platform too.</p>
+          <div className="vx-act">
+            <Link href="/" className="vx-btn">Home</Link>
+            <Link href="/systems" className="vx-btn line">Platforms</Link>
           </div>
-        </section>
-      </main>
-      <Footer />
-    </>
+        </Beat>
+      </Run>
+    </Scene>
   );
 }

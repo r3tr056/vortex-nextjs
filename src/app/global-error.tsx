@@ -6,10 +6,10 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
     <html lang="en">
       <body style={{ margin: 0, minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#0b0d0c', color: '#e9ebe3', fontFamily: 'system-ui, sans-serif' }}>
         <div style={{ maxWidth: 520, padding: 32 }}>
-          <p style={{ fontFamily: 'monospace', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#b8e043' }}>Error</p>
-          <h1 style={{ fontFamily: 'monospace', textTransform: 'uppercase' }}>Something went wrong.</h1>
+          <p style={{ color: '#b8e043' }}>Error</p>
+          <h1>Something went wrong.</h1>
           <p>The site did not load. Try again. If the error stays, write to info@vortexsystem.org.</p>
-          <button type="button" onClick={reset} style={{ padding: '12px 20px', background: '#b8e043', color: '#121613', border: 0, fontFamily: 'monospace', textTransform: 'uppercase', cursor: 'pointer' }}>
+          <button type="button" onClick={reset} style={{ padding: '12px 20px', background: '#b8e043', color: '#121613', border: 0, cursor: 'pointer' }}>
             Try again
           </button>
         </div>

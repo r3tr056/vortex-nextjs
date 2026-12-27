@@ -11,13 +11,7 @@
     "lint": "eslint src scripts eslint.config.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-transform-types --no-warnings src/ar/core/*.test.ts",
-    "ar:model": "node scripts/process-drone-model.mjs",
-    "media:cad": "node scripts/build-site-media.mjs",
-    "media:atlas": "node scripts/build-atlas-drawing.mjs",
-    "media:turn": "node scripts/build-turntable.mjs",
-    "media:film": "node scripts/build-story-film.mjs",
-    "media:import": "node scripts/import-media.mjs",
-    "media:og": "node scripts/build-og-image.mjs"
+    "ar:model": "node scripts/process-drone-model.mjs"
   },
   "dependencies": {
     "@8thwall/engine-binary": "1.0.0",

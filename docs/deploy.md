@@ -38,19 +38,19 @@ After a change to the script, use **Deploy > Manage deployments > Edit > New ver
 
 For a test on your own computer, put the two lines in `.env.local`. Without them, the form accepts the request in development but stores nothing.
 
-## Pictures and film
+## 3D files and pictures
 
-The site needs no CAD folder at build time. The generated files are in `public/media/`.
+The site needs no CAD folder at build time. The generated files are in git:
 
-| Task | Command |
+| Files | Content |
 |---|---|
-| New story pictures from a folder | `npm run media:import <folder>` |
-| New film frames from `media-src/film/c1..c8` | `npm run media:film` |
-| Turntable and layout frames from the CAD sessions | `npm run media:turn` |
-| Atlas drawing | `npm run media:atlas` |
-| Share picture for links | `npm run media:og` |
+| `public/3d/*.pack` | The platforms and the valley. They show general detail only. |
+| `src/stage/versions.js` | The version of each 3D file. The browser keeps a file until its version changes. |
+| `public/media/site/*.webp` | The pictures for browsers without 3D. |
+| `src/app/opengraph-image.jpg` | The share picture for links. |
 
-Commit the changed files in `public/media/` after each command.
+The tools that make these files are in `media-src/site-3d`. This folder is not in git, because it uses the CAD exports. Its `README.md` gives the steps.
+Commit the changed files after each build of the 3D files.
 
 ## Before the first public release
 
